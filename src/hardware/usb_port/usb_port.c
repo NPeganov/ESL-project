@@ -51,7 +51,7 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,
 static void tx_start(void) {
     if (!m_port_open || m_tx_busy || m_tx_queue_count == 0) return;
 
-    // Determine the size of the next contiguous chunk in the queue.
+    // Determine and limit the size of the next contiguous chunk in the queue.
     size_t chunk_size = USB_PORT_TX_QUEUE_SIZE - m_tx_queue_tail;
     if (chunk_size > m_tx_queue_count) chunk_size = m_tx_queue_count;
     if (chunk_size > USB_PORT_TX_BUFFER_SIZE) chunk_size = USB_PORT_TX_BUFFER_SIZE;
@@ -60,13 +60,14 @@ static void tx_start(void) {
     memcpy(m_tx_buffer, &m_tx_queue[m_tx_queue_tail], chunk_size);
 
     ret_code_t ret = app_usbd_cdc_acm_write(&usb_cdc_acm, m_tx_buffer, chunk_size);
-    // The host may have reset DTR before the next PORT_OPEN event is processed.
+    // A reset may invalidate the transfer before the next PORT_OPEN event is processed.
     if (ret == NRF_ERROR_INVALID_STATE) return;
-
     APP_ERROR_CHECK(ret);
 
-    // Release queue space and mark the transfer as active.
-    m_tx_queue_tail = (m_tx_queue_tail + chunk_size) % USB_PORT_TX_QUEUE_SIZE;
+    // Advance the queue tail and wrap it to the beginning when reaching the queue end.
+    m_tx_queue_tail += chunk_size;
+    if (m_tx_queue_tail == USB_PORT_TX_QUEUE_SIZE)
+        m_tx_queue_tail = 0;
     m_tx_queue_count -= chunk_size;
     m_tx_busy = true;
 }
