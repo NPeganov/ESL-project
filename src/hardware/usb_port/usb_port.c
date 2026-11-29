@@ -65,8 +65,7 @@ static void tx_queue_process(void) {
 
     // Advance the queue tail and wrap it to the beginning when reaching the queue end.
     m_tx_queue_tail += chunk_size;  // At most reaches the queue end.
-    if (m_tx_queue_tail == USB_PORT_TX_QUEUE_SIZE)
-        m_tx_queue_tail = 0;
+    if (m_tx_queue_tail == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_tail = 0;
     m_tx_queue_count -= chunk_size;
     m_tx_busy = true;
 }
@@ -81,13 +80,11 @@ static void rx_read(void) {
 
         if (ret == NRF_SUCCESS) {
             size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
-            if (size > 0)
-                m_rx_handler(m_rx_buffer, size);
+            if (size > 0) m_rx_handler(m_rx_buffer, size);
         }
     } while (ret == NRF_SUCCESS);
 
-    if (ret != NRF_ERROR_IO_PENDING)
-        APP_ERROR_CHECK(ret);
+    if (ret != NRF_ERROR_IO_PENDING) APP_ERROR_CHECK(ret);
 }
 
 static void tx_state_reset(void) {
@@ -123,15 +120,13 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
                 m_port_open = false;
                 tx_state_reset();
             }
-            else
-                tx_state_reset();
+            else tx_state_reset();
             break;
 
         // Data has been received; deliver it to the application and restart RX.
         case APP_USBD_CDC_ACM_USER_EVT_RX_DONE:
             size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
-            if (size > 0)
-                m_rx_handler(m_rx_buffer, size);
+            if (size > 0) m_rx_handler(m_rx_buffer, size);
             rx_read();
             break;
 
@@ -147,8 +142,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
 }
 
 bool usb_port_init(usb_port_rx_handler_t rx_handler) {
-    if (m_initialized || rx_handler == NULL)
-        return false;
+    if (m_initialized || rx_handler == NULL) return false;
 
     m_rx_handler = rx_handler;
 
@@ -156,8 +150,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
         app_usbd_cdc_acm_class_inst_get(&usb_cdc_acm);
 
     ret_code_t ret = app_usbd_class_append(class_cdc_acm);
-    if (ret != NRF_SUCCESS)
-        return false;
+    if (ret != NRF_SUCCESS) return false;
 
     m_initialized = true;
     return true;
