@@ -52,17 +52,14 @@ static void tx_start(void) {
         return;
 
     size_t chunk_size = USB_PORT_TX_QUEUE_SIZE - m_tx_queue_tail;
-    if (chunk_size > m_tx_queue_count)
-        chunk_size = m_tx_queue_count;
-    if (chunk_size > USB_PORT_TX_BUFFER_SIZE)
-        chunk_size = USB_PORT_TX_BUFFER_SIZE;
+    if (chunk_size > m_tx_queue_count) chunk_size = m_tx_queue_count;
+    if (chunk_size > USB_PORT_TX_BUFFER_SIZE) chunk_size = USB_PORT_TX_BUFFER_SIZE;
 
     memcpy(m_tx_buffer, &m_tx_queue[m_tx_queue_tail], chunk_size);
 
     ret_code_t ret = app_usbd_cdc_acm_write(&usb_cdc_acm, m_tx_buffer, chunk_size);
     // The host may have reset DTR before the next PORT_OPEN event is processed.
-    if (ret == NRF_ERROR_INVALID_STATE)
-        return;
+    if (ret == NRF_ERROR_INVALID_STATE) return;
 
     APP_ERROR_CHECK(ret);
 
