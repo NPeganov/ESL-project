@@ -19,10 +19,7 @@ static usb_terminal_line_handler_t m_line_handler;
 // Internal function declarations.
 static void receive(uint8_t const * data, size_t size); // Handle data received from the USB port.
 
-bool usb_terminal_init(
-    usb_terminal_line_handler_t line_handler,
-    usb_terminal_line_ending_t line_ending
-) {
+bool usb_terminal_init(usb_terminal_line_handler_t line_handler, usb_terminal_line_ending_t line_ending) {
     if (line_handler == NULL) return false;
     if (line_ending != USB_TERMINAL_EOL_CR
         && line_ending != USB_TERMINAL_EOL_LF
