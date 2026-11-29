@@ -9,15 +9,21 @@
 
 #define USB_TERMINAL_BUFFER_SIZE 512
 
-#define USB_TERMINAL_EOL_CR   "\\r"
-#define USB_TERMINAL_EOL_LF   "\\n"
-#define USB_TERMINAL_EOL_CRLF "\\r\\n"
+#define USB_TERMINAL_EOL_CR   "\r"
+#define USB_TERMINAL_EOL_LF   "\n"
+#define USB_TERMINAL_EOL_CRLF "\r\n"
+
+static uint8_t const m_eol_cr[] = USB_TERMINAL_EOL_CR;
+static uint8_t const m_eol_lf[] = USB_TERMINAL_EOL_LF;
+static uint8_t const m_eol_crlf[] = USB_TERMINAL_EOL_CRLF;
+static uint8_t const m_echo_eol[] = USB_TERMINAL_EOL_CRLF;
 
 static char m_line[USB_TERMINAL_BUFFER_SIZE];
 static size_t m_line_size;
 static bool m_line_too_long;
 static bool m_pending_cr;
-static usb_terminal_line_ending_t m_line_ending;
+static uint8_t const * m_eol;
+static size_t m_eol_size;
 static usb_terminal_line_handler_t m_line_handler;
 
 // Internal function declarations.
@@ -31,7 +37,18 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, usb_terminal_li
         return false;
 
     m_line_handler = line_handler;
-    m_line_ending = line_ending;
+
+    if (line_ending == USB_TERMINAL_EOL_CR) {
+        m_eol = m_eol_cr;
+        m_eol_size = sizeof(m_eol_cr) - 1;
+    } else if (line_ending == USB_TERMINAL_EOL_LF) {
+        m_eol = m_eol_lf;
+        m_eol_size = sizeof(m_eol_lf) - 1;
+    } else {
+        m_eol = m_eol_crlf;
+        m_eol_size = sizeof(m_eol_crlf) - 1;
+    }
+
     m_line_size = 0;
     m_line_too_long = false;
     m_pending_cr = false;
@@ -78,7 +95,7 @@ static void complete_line(void) {
         m_line_handler(USB_TERMINAL_LINE_TOO_LONG, NULL);
     } else {
         // Terminate the buffered data and report the completed line.
-        m_line[m_line_size] = '\\0';
+        m_line[m_line_size] = '\0';
         m_line_size = 0;
         m_line_handler(USB_TERMINAL_LINE_OK, m_line);
     }
@@ -86,56 +103,42 @@ static void complete_line(void) {
 
 // Separate line contents from line endings in the received byte stream.
 static void receive(uint8_t const * data, size_t size) {
-    uint8_t const * eol;
-    size_t eol_size;
-
-    if (m_line_ending == USB_TERMINAL_EOL_CR) {
-        eol = (uint8_t const *)USB_TERMINAL_EOL_CR;
-        eol_size = sizeof(USB_TERMINAL_EOL_CR) - 1;
-    } else if (m_line_ending == USB_TERMINAL_EOL_LF) {
-        eol = (uint8_t const *)USB_TERMINAL_EOL_LF;
-        eol_size = sizeof(USB_TERMINAL_EOL_LF) - 1;
-    } else {
-        eol = (uint8_t const *)USB_TERMINAL_EOL_CRLF;
-        eol_size = sizeof(USB_TERMINAL_EOL_CRLF) - 1;
-    }
-
     size_t start = 0;
 
     while (start < size) {
         if (m_pending_cr) {
-            if (data[start] == eol[1]) {
-                echo_data((uint8_t const *)USB_TERMINAL_EOL_CRLF, sizeof(USB_TERMINAL_EOL_CRLF) - 1);
+            if (data[start] == m_eol[1]) {
+                echo_data(m_echo_eol, sizeof(m_echo_eol) - 1);
                 m_pending_cr = false;
                 complete_line();
                 start++;
                 continue;
             }
 
-            process_data(eol, 1);
+            process_data(m_eol, 1);
             m_pending_cr = false;
         }
 
         size_t end = start;
 
-        while (end < size && data[end] != eol[0])
+        while (end < size && data[end] != m_eol[0])
             end++;
 
         process_data(&data[start], end - start);
 
         if (end == size) return;
 
-        if (eol_size == 1) {
-            echo_data((uint8_t const *)USB_TERMINAL_EOL_CRLF, sizeof(USB_TERMINAL_EOL_CRLF) - 1);
+        if (m_eol_size == 1) {
+            echo_data(m_echo_eol, sizeof(m_echo_eol) - 1);
             complete_line();
             start = end + 1;
         } else if (end + 1 == size) {
             m_pending_cr = true;
             return;
-        } else if (data[end + 1] == eol[1]) {
-            echo_data((uint8_t const *)USB_TERMINAL_EOL_CRLF, sizeof(USB_TERMINAL_EOL_CRLF) - 1);
+        } else if (data[end + 1] == m_eol[1]) {
+            echo_data(m_echo_eol, sizeof(m_echo_eol) - 1);
             complete_line();
-            start = end + eol_size;
+            start = end + m_eol_size;
         } else {
             process_data(&data[end], 1);
             start = end + 1;
