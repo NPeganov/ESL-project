@@ -46,8 +46,8 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,
                             USB_PORT_DATA_EPOUT,
                             APP_USBD_CDC_COMM_PROTOCOL_NONE);
 
-// Starts the next queued USB transmission when the port is ready.
-static void tx_start(void) {
+// Processes the TX queue and starts the next transmission when possible.
+static void tx_queue_process(void) {
     if (!m_port_open || m_tx_busy || m_tx_queue_count == 0) return;
 
     // Determine and limit the size of the next contiguous chunk in the queue.
@@ -114,7 +114,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
             m_port_open = true;
 
             rx_read();
-            tx_start();
+            tx_queue_process();
             break;
 
         // The host closes the port; discard pending TX data.
@@ -138,7 +138,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
         // A transmission has completed; start the next queued chunk.
         case APP_USBD_CDC_ACM_USER_EVT_TX_DONE:
             m_tx_busy = false;
-            tx_start();
+            tx_queue_process();
             break;
 
         default:
@@ -174,7 +174,7 @@ bool usb_port_write(uint8_t const * data, size_t size) {
     }
 
     m_tx_queue_count += size;
-    tx_start();
+    tx_queue_process();
 
     return true;
 }
