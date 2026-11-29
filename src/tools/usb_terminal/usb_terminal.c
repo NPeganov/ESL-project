@@ -52,17 +52,19 @@ static void append_data(uint8_t const * data, size_t size) {
     }
 }
 
+// Complete the current line and report its result to the registered handler.
 static void complete_line(void) {
     if (m_line_too_long) {
+        // Discard the oversized line and report that it exceeded the buffer capacity.
         m_line_size = 0;
         m_line_too_long = false;
         m_line_handler(USB_TERMINAL_LINE_TOO_LONG, NULL);
-        return;
+    } else {
+        // Terminate the buffered data and report the completed line.
+        m_line[m_line_size] = '\0';
+        m_line_size = 0;
+        m_line_handler(USB_TERMINAL_LINE_OK, m_line);
     }
-
-    m_line[m_line_size] = '\0';
-    m_line_size = 0;
-    m_line_handler(USB_TERMINAL_LINE_OK, m_line);
 }
 
 static void receive_single_eol(uint8_t const * data, size_t size, uint8_t eol) {
