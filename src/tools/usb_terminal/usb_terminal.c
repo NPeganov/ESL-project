@@ -9,6 +9,12 @@
 
 #define USB_TERMINAL_BUFFER_SIZE 512
 
+typedef enum {
+    EOL_SEARCH_NOT_FOUND,
+    EOL_SEARCH_FOUND,
+    EOL_SEARCH_INCOMPLETE
+} eol_search_result_t;
+
 static char m_line[USB_TERMINAL_BUFFER_SIZE];
 static size_t m_line_size;
 static bool m_line_too_long;
@@ -21,6 +27,11 @@ static usb_terminal_line_handler_t m_line_handler;
 
 // Internal function declarations.
 static void receive(uint8_t const * data, size_t size); // Handle data received from the USB port.
+static eol_search_result_t find_eol(
+    uint8_t const * data,
+    size_t size,
+    size_t * eol_position
+); // Find a complete or partial line ending in the received data.
 
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
@@ -88,6 +99,33 @@ static void complete_line(void) {
     }
 }
 
+// Find a complete line ending or a partial line ending at the end of the data block.
+static eol_search_result_t find_eol(
+    uint8_t const * data,
+    size_t size,
+    size_t * eol_position
+) {
+    if (size >= m_eol_size) {
+        for (size_t i = 0; i <= size - m_eol_size; i++) {
+            if (memcmp(&data[i], m_eol, m_eol_size) == 0) {
+                *eol_position = i;
+                return EOL_SEARCH_FOUND;
+            }
+        }
+    }
+
+    size_t max_prefix_size = size < m_eol_size - 1 ? size : m_eol_size - 1;
+
+    for (size_t prefix_size = max_prefix_size; prefix_size > 0; prefix_size--) {
+        if (memcmp(&data[size - prefix_size], m_eol, prefix_size) == 0) {
+            *eol_position = size - prefix_size;
+            return EOL_SEARCH_INCOMPLETE;
+        }
+    }
+
+    return EOL_SEARCH_NOT_FOUND;
+}
+
 // Separate line contents from line endings in the received byte stream.
 static void receive(uint8_t const * data, size_t size) {
     size_t start = 0;
@@ -106,29 +144,21 @@ static void receive(uint8_t const * data, size_t size) {
             m_pending_cr = false;
         }
 
-        size_t end = start;
+        size_t eol_position = 0;
+        eol_search_result_t result = find_eol(&data[start], size - start, &eol_position);
 
-        while (end < size && data[end] != m_eol[0])
-            end++;
-
-        process_data(&data[start], end - start);
-
-        if (end == size) return;
-
-        if (m_eol_size == 1) {
+        if (result == EOL_SEARCH_FOUND) {
+            process_data(&data[start], eol_position);
             echo_data(m_echo_eol, m_echo_eol_size);
             complete_line();
-            start = end + 1;
-        } else if (end + 1 == size) {
+            start += eol_position + m_eol_size;
+        } else if (result == EOL_SEARCH_INCOMPLETE) {
+            process_data(&data[start], eol_position);
             m_pending_cr = true;
             return;
-        } else if (data[end + 1] == m_eol[1]) {
-            echo_data(m_echo_eol, m_echo_eol_size);
-            complete_line();
-            start = end + m_eol_size;
         } else {
-            process_data(&data[end], 1);
-            start = end + 1;
+            process_data(&data[start], size - start);
+            return;
         }
     }
 }
