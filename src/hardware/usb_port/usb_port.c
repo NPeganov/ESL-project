@@ -26,8 +26,8 @@
 static uint8_t m_rx_buffer[USB_PORT_RX_BUFFER_SIZE];
 static uint8_t m_tx_buffer[USB_PORT_TX_BUFFER_SIZE];
 static uint8_t m_tx_queue[USB_PORT_TX_QUEUE_SIZE];
-static size_t m_tx_queue_head;
-static size_t m_tx_queue_tail;
+static size_t m_tx_queue_head_idx;
+static size_t m_tx_queue_tail_idx;
 static size_t m_tx_queue_current_size;
 static bool m_initialized;
 static bool m_port_open;
@@ -51,12 +51,12 @@ static void tx_queue_process(void) {
     if (!m_port_open || m_tx_busy || m_tx_queue_current_size == 0) return;
 
     // Determine and limit the size of the next contiguous chunk in the queue.
-    size_t chunk_size = USB_PORT_TX_QUEUE_SIZE - m_tx_queue_tail;
+    size_t chunk_size = USB_PORT_TX_QUEUE_SIZE - m_tx_queue_tail_idx;
     if (chunk_size > m_tx_queue_current_size) chunk_size = m_tx_queue_current_size;
     if (chunk_size > USB_PORT_TX_BUFFER_SIZE) chunk_size = USB_PORT_TX_BUFFER_SIZE;
 
     // Copy the chunk to the active TX buffer.
-    memcpy(m_tx_buffer, &m_tx_queue[m_tx_queue_tail], chunk_size);
+    memcpy(m_tx_buffer, &m_tx_queue[m_tx_queue_tail_idx], chunk_size);
 
     ret_code_t ret = app_usbd_cdc_acm_write(&usb_cdc_acm, m_tx_buffer, chunk_size);
     // A reset may invalidate the transfer before the next PORT_OPEN event is processed.
@@ -64,8 +64,8 @@ static void tx_queue_process(void) {
     APP_ERROR_CHECK(ret);
 
     // Advance the queue tail and wrap it to the beginning when reaching the queue end.
-    m_tx_queue_tail += chunk_size;  // At most reaches the queue end.
-    if (m_tx_queue_tail == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_tail = 0;
+    m_tx_queue_tail_idx += chunk_size;  // At most reaches the queue end.
+    if (m_tx_queue_tail_idx == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_tail_idx = 0;
     m_tx_queue_current_size -= chunk_size;
     m_tx_busy = true;
 }
@@ -88,8 +88,8 @@ static void rx_read(void) {
 }
 
 static void tx_state_reset(void) {
-    m_tx_queue_head = 0;
-    m_tx_queue_tail = 0;
+    m_tx_queue_head_idx = 0;
+    m_tx_queue_tail_idx = 0;
     m_tx_queue_current_size = 0;
     m_tx_busy = false;
 }
@@ -166,10 +166,10 @@ bool usb_port_write(uint8_t const * data, size_t size) {
 
     // Append each byte and wrap the head index at the end of the queue.
     for (size_t i = 0; i < size; i++) {
-        m_tx_queue[m_tx_queue_head] = data[i];
-        m_tx_queue_head++;
+        m_tx_queue[m_tx_queue_head_idx] = data[i];
+        m_tx_queue_head_idx++;
 
-        if (m_tx_queue_head == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_head = 0;
+        if (m_tx_queue_head_idx == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_head_idx = 0;
     }
 
     // Account for the new data and start transmission if the USB port is ready.
