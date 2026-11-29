@@ -163,7 +163,9 @@ bool usb_port_write(uint8_t const * data, size_t size) {
 
     for (size_t i = 0; i < size; i++) {
         m_tx_queue[m_tx_queue_head] = data[i];
-        m_tx_queue_head = (m_tx_queue_head + 1) % USB_PORT_TX_QUEUE_SIZE;
+        m_tx_queue_head++;
+
+        if (m_tx_queue_head == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_head = 0;
     }
 
     m_tx_queue_count += size;
