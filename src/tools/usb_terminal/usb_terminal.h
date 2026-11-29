@@ -5,11 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef enum {
-    USB_TERMINAL_EOL_CR,
-    USB_TERMINAL_EOL_LF,
-    USB_TERMINAL_EOL_CRLF
-} usb_terminal_line_ending_t;
+#define USB_TERMINAL_EOL_CR   "\r"
+#define USB_TERMINAL_EOL_LF   "\n"
+#define USB_TERMINAL_EOL_CRLF "\r\n"
 
 typedef enum {
     USB_TERMINAL_LINE_OK,
@@ -27,7 +25,7 @@ typedef void (*usb_terminal_line_handler_t)(
 // The USB stack must be initialized, and USB event processing must not have started.
 bool usb_terminal_init(
     usb_terminal_line_handler_t line_handler,
-    usb_terminal_line_ending_t line_ending
+    char const * line_ending
 );
 
 // Sends data through the underlying USB port.
