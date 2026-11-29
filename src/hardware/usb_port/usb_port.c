@@ -132,13 +132,12 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
                 tx_state_reset();
             break;
 
-        case APP_USBD_CDC_ACM_USER_EVT_RX_DONE: {
+        case APP_USBD_CDC_ACM_USER_EVT_RX_DONE:
             size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
             if (size > 0)
                 m_rx_handler(m_rx_buffer, size);
             rx_read();
             break;
-        }
 
         case APP_USBD_CDC_ACM_USER_EVT_TX_DONE:
             m_tx_busy = false;
