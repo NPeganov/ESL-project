@@ -16,7 +16,7 @@ static usb_terminal_line_ending_t m_line_ending;
 static usb_terminal_line_handler_t m_line_handler;
 
 // Internal function declarations.
-static void usb_terminal_receive(uint8_t const * data, size_t size); // Handle data received from the USB port.
+static void receive(uint8_t const * data, size_t size); // Handle data received from the USB port.
 
 bool usb_terminal_init(
     usb_terminal_line_handler_t line_handler,
@@ -34,10 +34,10 @@ bool usb_terminal_init(
     m_line_too_long = false;
     m_pending_cr = false;
 
-    return usb_port_init(usb_terminal_receive);
+    return usb_port_init(receive);
 }
 
-static void usb_terminal_append_byte(uint8_t byte) {
+static void append_byte(uint8_t byte) {
     if (m_line_too_long) return;
 
     if (m_line_size < USB_TERMINAL_BUFFER_SIZE - 1)
@@ -46,7 +46,7 @@ static void usb_terminal_append_byte(uint8_t byte) {
         m_line_too_long = true;
 }
 
-static void usb_terminal_complete_line(void) {
+static void complete_line(void) {
     if (m_line_too_long) {
         m_line_size = 0;
         m_line_too_long = false;
@@ -59,7 +59,7 @@ static void usb_terminal_complete_line(void) {
     m_line_handler(USB_TERMINAL_LINE_OK, m_line);
 }
 
-static void usb_terminal_receive_byte(uint8_t byte) {
+static void receive_byte(uint8_t byte) {
     if (m_line_ending == USB_TERMINAL_LINE_ENDING_CRLF) {
         if (m_pending_cr) {
             if (byte == '\n') {
@@ -97,7 +97,7 @@ static void usb_terminal_receive_byte(uint8_t byte) {
 
 static void usb_terminal_receive(uint8_t const * data, size_t size) {
     for (size_t i = 0; i < size; i++)
-        usb_terminal_receive_byte(data[i]);
+        receive_byte(data[i]);
 }
 
 bool usb_terminal_write(uint8_t const * data, size_t size) {
