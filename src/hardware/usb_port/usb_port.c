@@ -77,7 +77,7 @@ static void rx_process(void) {
 }
 
 // Processes data already buffered by the SDK and starts the next asynchronous receive when needed.
-static void rx_read_next_and_process(void) {
+static void rx_read_and_process_next(void) {
     ret_code_t ret;
 
     while (true) {
@@ -115,7 +115,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
             }
 
             m_port_open = true;
-            rx_read_next_and_process();  // Check for incoming data already available from the host and process it if any.
+            rx_read_and_process_next();  // Check for incoming data already available from the host and process it if any.
             tx_queue_process();   // Resume transmission of any queued data.
             break;
 
@@ -131,7 +131,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
         case APP_USBD_CDC_ACM_USER_EVT_RX_DONE:
             // The SDK has completed the pending receive and made its data available.
             rx_process();                  // Process the data already received into the RX buffer.
-            rx_read_next_and_process();    // Check for additional incoming data and process it if any.
+            rx_read_and_process_next();    // Check for additional incoming data and process it if any.
             break;
 
         // A transmission has completed; start the next queued chunk.
