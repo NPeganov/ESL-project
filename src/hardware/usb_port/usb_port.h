@@ -5,7 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Called with received data valid only for the duration of the callback.
+// Received data is delivered through this callback rather than a read function.
+// The data is valid only for the duration of the callback.
 typedef void (*usb_port_rx_handler_t)(uint8_t const * data, size_t size);
 
 // Initializes the USB CDC ACM port.
@@ -13,9 +14,7 @@ typedef void (*usb_port_rx_handler_t)(uint8_t const * data, size_t size);
 bool usb_port_init(usb_port_rx_handler_t rx_handler);
 
 // Queues the entire data block for transmission to the USB host.
-// Returns true when accepted into internal buffers, not when transmission completes.
-// Accepted data may be discarded when the host closes or resets the port.
-// Must not be called from an interrupt handler.
+// Returns true if queued successfully, false otherwise.
 bool usb_port_write(uint8_t const * data, size_t size);
 
 #endif
