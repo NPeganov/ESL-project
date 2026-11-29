@@ -13,10 +13,17 @@ static size_t m_line_size;
 static bool m_ignore_lf;
 static cli_input_line_handler_t m_line_handler;
 
-void cli_input_init(cli_input_line_handler_t line_handler) {
+// Internal function declarations.
+static void cli_input_receive(uint8_t const * data, size_t size); // Handle data received from the USB port.
+
+bool cli_input_init(cli_input_line_handler_t line_handler) {
+    if (line_handler == NULL) return false;
+
     m_line_handler = line_handler;
     m_line_size = 0;
     m_ignore_lf = false;
+
+    return usb_port_init(cli_input_receive);
 }
 
 static void cli_input_receive_byte(uint8_t byte) {
@@ -41,7 +48,7 @@ static void cli_input_receive_byte(uint8_t byte) {
     }
 }
 
-void cli_input_receive(uint8_t const * data, size_t size) {
+static void cli_input_receive(uint8_t const * data, size_t size) {
     for (size_t i = 0; i < size; i++)
         cli_input_receive_byte(data[i]);
 }
