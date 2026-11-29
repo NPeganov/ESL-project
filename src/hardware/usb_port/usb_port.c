@@ -103,6 +103,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
     ASSERT(p_inst != NULL);
 
     switch (event) {
+        // The host opens the port; notify the application and start RX/TX.
         case APP_USBD_CDC_ACM_USER_EVT_PORT_OPEN:
             // A bus reset clears DTR without sending PORT_CLOSE.
             // The host's next DTR assertion generates another PORT_OPEN.
@@ -121,6 +122,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
             tx_start();
             break;
 
+        // The host closes the port; discard pending TX data and notify the application.
         case APP_USBD_CDC_ACM_USER_EVT_PORT_CLOSE:
             if (m_port_open) {
                 m_port_open = false;
@@ -132,6 +134,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
                 tx_state_reset();
             break;
 
+        // Data has been received; deliver it to the application and restart RX.
         case APP_USBD_CDC_ACM_USER_EVT_RX_DONE:
             size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
             if (size > 0)
@@ -139,6 +142,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
             rx_read();
             break;
 
+        // A transmission has completed; start the next queued chunk.
         case APP_USBD_CDC_ACM_USER_EVT_TX_DONE:
             m_tx_busy = false;
             tx_start();
