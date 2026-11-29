@@ -128,8 +128,8 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
             else tx_state_reset();
             break;
 
+        // The SDK has completed the pending receive and made its data available.
         case APP_USBD_CDC_ACM_USER_EVT_RX_DONE:
-            // The SDK has completed the pending receive and made its data available.
             rx_process();                  // Process the data already received into the RX buffer.
             rx_read_and_process_next();    // Check for additional incoming data and process it if any.
             break;
