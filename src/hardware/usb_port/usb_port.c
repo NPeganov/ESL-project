@@ -28,7 +28,7 @@ static uint8_t m_tx_buffer[USB_PORT_TX_BUFFER_SIZE];
 static uint8_t m_tx_queue[USB_PORT_TX_QUEUE_SIZE];
 static size_t m_tx_queue_head;
 static size_t m_tx_queue_tail;
-static size_t m_tx_queue_count;
+static size_t m_tx_queue_current_size;
 static bool m_initialized;
 static bool m_port_open;
 static bool m_tx_busy;
@@ -48,11 +48,11 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,
 
 // Processes the TX queue and starts the next transmission when possible.
 static void tx_queue_process(void) {
-    if (!m_port_open || m_tx_busy || m_tx_queue_count == 0) return;
+    if (!m_port_open || m_tx_busy || m_tx_queue_current_size == 0) return;
 
     // Determine and limit the size of the next contiguous chunk in the queue.
     size_t chunk_size = USB_PORT_TX_QUEUE_SIZE - m_tx_queue_tail;
-    if (chunk_size > m_tx_queue_count) chunk_size = m_tx_queue_count;
+    if (chunk_size > m_tx_queue_current_size) chunk_size = m_tx_queue_current_size;
     if (chunk_size > USB_PORT_TX_BUFFER_SIZE) chunk_size = USB_PORT_TX_BUFFER_SIZE;
 
     // Copy the chunk to the active TX buffer.
@@ -66,7 +66,7 @@ static void tx_queue_process(void) {
     // Advance the queue tail and wrap it to the beginning when reaching the queue end.
     m_tx_queue_tail += chunk_size;  // At most reaches the queue end.
     if (m_tx_queue_tail == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_tail = 0;
-    m_tx_queue_count -= chunk_size;
+    m_tx_queue_current_size -= chunk_size;
     m_tx_busy = true;
 }
 
@@ -90,7 +90,7 @@ static void rx_read(void) {
 static void tx_state_reset(void) {
     m_tx_queue_head = 0;
     m_tx_queue_tail = 0;
-    m_tx_queue_count = 0;
+    m_tx_queue_current_size = 0;
     m_tx_busy = false;
 }
 
@@ -161,7 +161,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 bool usb_port_write(uint8_t const * data, size_t size) {
     // Reject writes when the port is unavailable or the queue has insufficient space.
     if (!m_initialized || !m_port_open || data == NULL || size == 0 ||
-        size > USB_PORT_TX_QUEUE_SIZE - m_tx_queue_count)
+        size > USB_PORT_TX_QUEUE_SIZE - m_tx_queue_current_size)
         return false;
 
     // Append each byte and wrap the head index at the end of the queue.
@@ -173,7 +173,7 @@ bool usb_port_write(uint8_t const * data, size_t size) {
     }
 
     // Account for the new data and start transmission if the USB port is ready.
-    m_tx_queue_count += size;
+    m_tx_queue_current_size += size;
     tx_queue_process();
 
     return true;
