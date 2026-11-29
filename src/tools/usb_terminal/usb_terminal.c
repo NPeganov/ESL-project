@@ -38,6 +38,7 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, usb_terminal_li
 // Append received bytes to the current line, marking it too long if they do not fit.
 static void append_data(uint8_t const * data, size_t size) {
     if (!m_line_too_long) {
+        // Reserve space for the terminating null character.
         size_t available = USB_TERMINAL_BUFFER_SIZE - 1 - m_line_size;
         size_t copy_size = size < available ? size : available;
 
