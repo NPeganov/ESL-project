@@ -9,6 +9,10 @@
 
 #define USB_TERMINAL_BUFFER_SIZE 512
 
+#define USB_TERMINAL_EOL_CR   "\\r"
+#define USB_TERMINAL_EOL_LF   "\\n"
+#define USB_TERMINAL_EOL_CRLF "\\r\\n"
+
 static char m_line[USB_TERMINAL_BUFFER_SIZE];
 static size_t m_line_size;
 static bool m_line_too_long;
@@ -52,11 +56,16 @@ static void append_data(uint8_t const * data, size_t size) {
     }
 }
 
+// Send data to the terminal echo.
+static void echo_data(uint8_t const * data, size_t size) {
+    if (size > 0) usb_terminal_write(data, size);
+}
+
 // Echo received data and append it to the current line.
 static void process_data(uint8_t const * data, size_t size) {
     if (size == 0) return;
 
-    usb_terminal_write(data, size);
+    echo_data(data, size);
     append_data(data, size);
 }
 
@@ -69,7 +78,7 @@ static void complete_line(void) {
         m_line_handler(USB_TERMINAL_LINE_TOO_LONG, NULL);
     } else {
         // Terminate the buffered data and report the completed line.
-        m_line[m_line_size] = '\0';
+        m_line[m_line_size] = '\\0';
         m_line_size = 0;
         m_line_handler(USB_TERMINAL_LINE_OK, m_line);
     }
@@ -77,57 +86,58 @@ static void complete_line(void) {
 
 // Separate line contents from line endings in the received byte stream.
 static void receive(uint8_t const * data, size_t size) {
+    uint8_t const * eol;
+    size_t eol_size;
+
+    if (m_line_ending == USB_TERMINAL_EOL_CR) {
+        eol = (uint8_t const *)USB_TERMINAL_EOL_CR;
+        eol_size = sizeof(USB_TERMINAL_EOL_CR) - 1;
+    } else if (m_line_ending == USB_TERMINAL_EOL_LF) {
+        eol = (uint8_t const *)USB_TERMINAL_EOL_LF;
+        eol_size = sizeof(USB_TERMINAL_EOL_LF) - 1;
+    } else {
+        eol = (uint8_t const *)USB_TERMINAL_EOL_CRLF;
+        eol_size = sizeof(USB_TERMINAL_EOL_CRLF) - 1;
+    }
+
     size_t start = 0;
 
     while (start < size) {
-        if (m_line_ending == USB_TERMINAL_EOL_CRLF) {
-            if (m_pending_cr) {
-                if (data[start] == '\n') {
-                    usb_terminal_write((uint8_t const *)"\r\n", 2);
-                    m_pending_cr = false;
-                    complete_line();
-                    start++;
-                    continue;
-                }
-
-                process_data((uint8_t const *)"\r", 1);
+        if (m_pending_cr) {
+            if (data[start] == eol[1]) {
+                echo_data((uint8_t const *)USB_TERMINAL_EOL_CRLF, sizeof(USB_TERMINAL_EOL_CRLF) - 1);
                 m_pending_cr = false;
-            }
-
-            size_t end = start;
-
-            while (end < size && data[end] != '\r')
-                end++;
-
-            process_data(&data[start], end - start);
-
-            if (end == size) return;
-            if (end + 1 == size) {
-                m_pending_cr = true;
-                return;
-            }
-
-            if (data[end + 1] == '\n') {
-                usb_terminal_write((uint8_t const *)"\r\n", 2);
                 complete_line();
-                start = end + 2;
-            } else {
-                process_data(&data[end], 1);
-                start = end + 1;
+                start++;
+                continue;
             }
-        } else {
-            uint8_t eol = m_line_ending == USB_TERMINAL_EOL_CR ? '\r' : '\n';
-            size_t end = start;
 
-            while (end < size && data[end] != eol)
-                end++;
+            process_data(eol, 1);
+            m_pending_cr = false;
+        }
 
-            process_data(&data[start], end - start);
+        size_t end = start;
 
-            if (end == size) return;
+        while (end < size && data[end] != eol[0])
+            end++;
 
-            usb_terminal_write((uint8_t const *)"\r\n", 2);
+        process_data(&data[start], end - start);
+
+        if (end == size) return;
+
+        if (eol_size == 1) {
+            echo_data((uint8_t const *)USB_TERMINAL_EOL_CRLF, sizeof(USB_TERMINAL_EOL_CRLF) - 1);
             complete_line();
+            start = end + 1;
+        } else if (end + 1 == size) {
+            m_pending_cr = true;
+            return;
+        } else if (data[end + 1] == eol[1]) {
+            echo_data((uint8_t const *)USB_TERMINAL_EOL_CRLF, sizeof(USB_TERMINAL_EOL_CRLF) - 1);
+            complete_line();
+            start = end + eol_size;
+        } else {
+            process_data(&data[end], 1);
             start = end + 1;
         }
     }
