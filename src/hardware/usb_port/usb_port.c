@@ -70,11 +70,13 @@ static void tx_queue_process(void) {
     m_tx_busy = true;
 }
 
+// Delivers the data currently available in the RX buffer to the registered handler.
 static void rx_process(void) {
     size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
     if (size > 0) m_rx_handler(m_rx_buffer, size);
 }
 
+// Consumes data already buffered by the SDK and starts the next asynchronous receive when needed.
 static void rx_read_next(void) {
     ret_code_t ret;
 
@@ -125,8 +127,9 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
             else tx_state_reset();
             break;
 
-        // Data has been received; deliver it to the application and restart RX.
         case APP_USBD_CDC_ACM_USER_EVT_RX_DONE:
+            // The SDK has completed the pending receive and made its data available.
+            // Process it before requesting another read, which may update the RX buffer and size.
             rx_process();
             rx_read_next();
             break;
