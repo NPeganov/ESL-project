@@ -101,8 +101,8 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
     switch (event) {
         // The host opens the port; start RX and resume queued TX.
         case APP_USBD_CDC_ACM_USER_EVT_PORT_OPEN:
-            // A bus reset clears DTR without sending PORT_CLOSE.
-            // The host's next DTR assertion generates another PORT_OPEN.
+            // A USB bus reset may reopen the port without a preceding PORT_CLOSE event.
+            // Handle PORT_OPEN again to reset the previous connection state.
             if (m_port_open) {
                 m_port_open = false;
                 tx_state_reset();
