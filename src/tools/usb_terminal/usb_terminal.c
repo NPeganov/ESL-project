@@ -9,9 +9,9 @@
 
 #define USB_TERMINAL_BUFFER_SIZE 512
 
-#define USB_TERMINATOR_CR   "\\r"
-#define USB_TERMINATOR_LF   "\\n"
-#define USB_TERMINATOR_CRLF "\\r\\n"
+#define USB_TERMINATOR_CR   "\r"
+#define USB_TERMINATOR_LF   "\n"
+#define USB_TERMINATOR_CRLF "\r\n"
 
 static char m_line[USB_TERMINAL_BUFFER_SIZE];
 static size_t m_line_size;
