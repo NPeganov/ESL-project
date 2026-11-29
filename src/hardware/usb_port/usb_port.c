@@ -33,7 +33,6 @@ static bool m_initialized;
 static bool m_port_open;
 static bool m_tx_busy;
 static usb_port_rx_handler_t m_rx_handler;
-static usb_port_state_handler_t m_state_handler;
 
 static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
                               app_usbd_cdc_acm_user_event_t event);
@@ -103,32 +102,26 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
     ASSERT(p_inst != NULL);
 
     switch (event) {
-        // The host opens the port; notify the application and start RX/TX.
+        // The host opens the port; start RX and resume queued TX.
         case APP_USBD_CDC_ACM_USER_EVT_PORT_OPEN:
             // A bus reset clears DTR without sending PORT_CLOSE.
             // The host's next DTR assertion generates another PORT_OPEN.
             if (m_port_open) {
                 m_port_open = false;
                 tx_state_reset();
-                if (m_state_handler != NULL)
-                    m_state_handler(false);
             }
 
             m_port_open = true;
-            if (m_state_handler != NULL)
-                m_state_handler(true);
 
             rx_read();
             tx_start();
             break;
 
-        // The host closes the port; discard pending TX data and notify the application.
+        // The host closes the port; discard pending TX data.
         case APP_USBD_CDC_ACM_USER_EVT_PORT_CLOSE:
             if (m_port_open) {
                 m_port_open = false;
                 tx_state_reset();
-                if (m_state_handler != NULL)
-                    m_state_handler(false);
             }
             else
                 tx_state_reset();
@@ -153,13 +146,11 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
     }
 }
 
-bool usb_port_init(usb_port_rx_handler_t rx_handler,
-                   usb_port_state_handler_t state_handler) {
+bool usb_port_init(usb_port_rx_handler_t rx_handler) {
     if (m_initialized || rx_handler == NULL)
         return false;
 
     m_rx_handler = rx_handler;
-    m_state_handler = state_handler;
 
     app_usbd_class_inst_t const * class_cdc_acm =
         app_usbd_cdc_acm_class_inst_get(&usb_cdc_acm);
