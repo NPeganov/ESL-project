@@ -87,12 +87,15 @@ static void rx_read_next(void) {
             sizeof(m_rx_buffer)
         );
 
-        if (ret != NRF_SUCCESS) break;
+        if (ret == NRF_ERROR_IO_PENDING) return;  // The asynchronous receive has started; wait for RX_DONE.
 
-        rx_process();
+        if (ret == NRF_SUCCESS) {
+            rx_process();
+            continue;
+        }
+
+        APP_ERROR_CHECK(ret);  // Any other result indicates an unexpected error.
     }
-
-    if (ret != NRF_ERROR_IO_PENDING) APP_ERROR_CHECK(ret);
 }
 
 static void tx_state_reset(void) {
