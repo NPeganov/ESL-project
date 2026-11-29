@@ -87,13 +87,8 @@ static void rx_read_next(void) {
             sizeof(m_rx_buffer)
         );
 
+        if (ret == NRF_SUCCESS) rx_process();  // Deliver the received data to the registered handler.
         if (ret == NRF_ERROR_IO_PENDING) return;  // The asynchronous receive has started; wait for RX_DONE.
-
-        if (ret == NRF_SUCCESS) {
-            rx_process();
-            continue;
-        }
-
         APP_ERROR_CHECK(ret);  // Any other result indicates an unexpected error.
     }
 }
