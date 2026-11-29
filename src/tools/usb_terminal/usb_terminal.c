@@ -35,23 +35,20 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, usb_terminal_li
     return usb_port_init(receive);
 }
 
+// Append received bytes to the current line, marking it too long if they do not fit.
 static void append_data(uint8_t const * data, size_t size) {
-    if (m_line_too_long) return;
+    if (!m_line_too_long) {
+        size_t available = USB_TERMINAL_BUFFER_SIZE - 1 - m_line_size;
+        size_t copy_size = size < available ? size : available;
 
-    size_t available = USB_TERMINAL_BUFFER_SIZE - 1 - m_line_size;
+        // Leave room for the terminating null character.
+        if (copy_size > 0) {
+            memcpy(&m_line[m_line_size], data, copy_size);
+            m_line_size += copy_size;
+        }
 
-    if (size <= available) {
-        memcpy(&m_line[m_line_size], data, size);
-        m_line_size += size;
-        return;
+        if (copy_size < size) m_line_too_long = true;
     }
-
-    if (available != 0) {
-        memcpy(&m_line[m_line_size], data, available);
-        m_line_size += available;
-    }
-
-    m_line_too_long = true;
 }
 
 static void complete_line(void) {
