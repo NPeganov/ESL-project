@@ -142,11 +142,14 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
     }
 }
 
+// Initializes the USB CDC ACM port and registers the RX handler.
 bool usb_port_init(usb_port_rx_handler_t rx_handler) {
+    // Reject repeated initialization or a missing RX handler.
     if (m_initialized || rx_handler == NULL) return false;
 
     m_rx_handler = rx_handler;
 
+    // Register the CDC ACM class with the USB stack.
     app_usbd_class_inst_t const * class_cdc_acm =
         app_usbd_cdc_acm_class_inst_get(&usb_cdc_acm);
 
