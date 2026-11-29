@@ -108,11 +108,8 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
         // The host opens the port; start RX and resume queued TX.
         case APP_USBD_CDC_ACM_USER_EVT_PORT_OPEN:
             // A USB bus reset may reopen the port without a preceding PORT_CLOSE event.
-            // Handle PORT_OPEN again to reset the previous connection state.
-            if (m_port_open) {
-                m_port_open = false;
-                tx_state_reset();
-            }
+            // Reset the previous TX state if the port was already open.
+            if (m_port_open) tx_state_reset();
 
             m_port_open = true;
             rx_read_and_process_next();  // Check for incoming data already available from the host and process it if any.
