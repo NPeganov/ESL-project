@@ -10,5 +10,5 @@ static void cli_receive(usb_terminal_line_result_t result, char const * line) {
 }
 
 bool hsv_picker_cli_init(void) {
-    return usb_terminal_init(cli_receive, USB_TERMINAL_LINE_ENDING_CRLF);
+    return usb_terminal_init(cli_receive, USB_TERMINAL_LINE_ENDING_CR);
 }
