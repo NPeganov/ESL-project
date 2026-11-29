@@ -47,14 +47,16 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,
                             USB_PORT_DATA_EPOUT,
                             APP_USBD_CDC_COMM_PROTOCOL_NONE);
 
+// Starts the next queued USB transmission when the port is ready.
 static void tx_start(void) {
-    if (!m_port_open || m_tx_busy || m_tx_queue_count == 0)
-        return;
+    if (!m_port_open || m_tx_busy || m_tx_queue_count == 0) return;
 
+    // Determine the size of the next contiguous chunk in the queue.
     size_t chunk_size = USB_PORT_TX_QUEUE_SIZE - m_tx_queue_tail;
     if (chunk_size > m_tx_queue_count) chunk_size = m_tx_queue_count;
     if (chunk_size > USB_PORT_TX_BUFFER_SIZE) chunk_size = USB_PORT_TX_BUFFER_SIZE;
 
+    // Copy the chunk to the active TX buffer.
     memcpy(m_tx_buffer, &m_tx_queue[m_tx_queue_tail], chunk_size);
 
     ret_code_t ret = app_usbd_cdc_acm_write(&usb_cdc_acm, m_tx_buffer, chunk_size);
@@ -63,7 +65,7 @@ static void tx_start(void) {
 
     APP_ERROR_CHECK(ret);
 
-    // Queue space is released once the data has been copied to the active TX buffer.
+    // Release queue space and mark the transfer as active.
     m_tx_queue_tail = (m_tx_queue_tail + chunk_size) % USB_PORT_TX_QUEUE_SIZE;
     m_tx_queue_count -= chunk_size;
     m_tx_busy = true;
