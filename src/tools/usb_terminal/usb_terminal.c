@@ -35,14 +35,6 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, usb_terminal_li
     return usb_port_init(receive);
 }
 
-// Echo received data and append it to the current line.
-static void process_data(uint8_t const * data, size_t size) {
-    if (size == 0) return;
-
-    usb_terminal_write(data, size);
-    append_data(data, size);
-}
-
 // Append received bytes to the current line, marking it too long if they do not fit.
 static void append_data(uint8_t const * data, size_t size) {
     if (!m_line_too_long) {
@@ -58,6 +50,14 @@ static void append_data(uint8_t const * data, size_t size) {
 
         if (copy_size < size) m_line_too_long = true;
     }
+}
+
+// Echo received data and append it to the current line.
+static void process_data(uint8_t const * data, size_t size) {
+    if (size == 0) return;
+
+    usb_terminal_write(data, size);
+    append_data(data, size);
 }
 
 // Complete the current line and report its result to the registered handler.
@@ -83,14 +83,14 @@ static void receive(uint8_t const * data, size_t size) {
         if (m_line_ending == USB_TERMINAL_EOL_CRLF) {
             if (m_pending_cr) {
                 if (data[start] == '\n') {
-                    usb_terminal_write((uint8_t const *)"\\r\\n", 2);
+                    usb_terminal_write((uint8_t const *)"\r\n", 2);
                     m_pending_cr = false;
                     complete_line();
                     start++;
                     continue;
                 }
 
-                process_data((uint8_t const *)"\\r", 1);
+                process_data((uint8_t const *)"\r", 1);
                 m_pending_cr = false;
             }
 
@@ -108,7 +108,7 @@ static void receive(uint8_t const * data, size_t size) {
             }
 
             if (data[end + 1] == '\n') {
-                usb_terminal_write((uint8_t const *)"\\r\\n", 2);
+                usb_terminal_write((uint8_t const *)"\r\n", 2);
                 complete_line();
                 start = end + 2;
             } else {
@@ -126,7 +126,7 @@ static void receive(uint8_t const * data, size_t size) {
 
             if (end == size) return;
 
-            usb_terminal_write((uint8_t const *)"\\r\\n", 2);
+            usb_terminal_write((uint8_t const *)"\r\n", 2);
             complete_line();
             start = end + 1;
         }
