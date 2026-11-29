@@ -6,9 +6,9 @@
 #include <stdint.h>
 
 typedef enum {
-    USB_TERMINAL_LINE_ENDING_CR,
-    USB_TERMINAL_LINE_ENDING_LF,
-    USB_TERMINAL_LINE_ENDING_CRLF
+    USB_TERMINAL_EOL_CR,
+    USB_TERMINAL_EOL_LF,
+    USB_TERMINAL_EOL_CRLF
 } usb_terminal_line_ending_t;
 
 typedef enum {
