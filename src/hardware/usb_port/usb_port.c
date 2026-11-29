@@ -80,13 +80,17 @@ static void rx_process(void) {
 static void rx_read_next(void) {
     ret_code_t ret;
 
-    do {
-        ret = app_usbd_cdc_acm_read_any(&usb_cdc_acm,
-                                        m_rx_buffer,
-                                        sizeof(m_rx_buffer));
+    while (true) {
+        ret = app_usbd_cdc_acm_read_any(
+            &usb_cdc_acm,
+            m_rx_buffer,
+            sizeof(m_rx_buffer)
+        );
 
-        if (ret == NRF_SUCCESS) rx_process();
-    } while (ret == NRF_SUCCESS);
+        if (ret != NRF_SUCCESS) break;
+
+        rx_process();
+    }
 
     if (ret != NRF_ERROR_IO_PENDING) APP_ERROR_CHECK(ret);
 }
