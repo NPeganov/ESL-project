@@ -70,7 +70,12 @@ static void tx_queue_process(void) {
     m_tx_busy = true;
 }
 
-static void rx_read(void) {
+static void rx_process(void) {
+    size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
+    if (size > 0) m_rx_handler(m_rx_buffer, size);
+}
+
+static void rx_read_next(void) {
     ret_code_t ret;
 
     do {
@@ -78,10 +83,7 @@ static void rx_read(void) {
                                         m_rx_buffer,
                                         sizeof(m_rx_buffer));
 
-        if (ret == NRF_SUCCESS) {
-            size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
-            if (size > 0) m_rx_handler(m_rx_buffer, size);
-        }
+        if (ret == NRF_SUCCESS) rx_process();
     } while (ret == NRF_SUCCESS);
 
     if (ret != NRF_ERROR_IO_PENDING) APP_ERROR_CHECK(ret);
@@ -110,7 +112,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
 
             m_port_open = true;
 
-            rx_read();
+            rx_read_next();
             tx_queue_process();
             break;
 
@@ -125,9 +127,8 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
 
         // Data has been received; deliver it to the application and restart RX.
         case APP_USBD_CDC_ACM_USER_EVT_RX_DONE:
-            size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
-            if (size > 0) m_rx_handler(m_rx_buffer, size);
-            rx_read();
+            rx_process();
+            rx_read_next();
             break;
 
         // A transmission has completed; start the next queued chunk.
