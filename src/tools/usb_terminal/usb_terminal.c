@@ -9,10 +9,6 @@
 
 #define USB_TERMINAL_BUFFER_SIZE 512
 
-#define USB_TERMINATOR_CR   "\r"
-#define USB_TERMINATOR_LF   "\n"
-#define USB_TERMINATOR_CRLF "\r\n"
-
 static char m_line[USB_TERMINAL_BUFFER_SIZE];
 static size_t m_line_size;
 static bool m_line_too_long;
@@ -26,28 +22,19 @@ static usb_terminal_line_handler_t m_line_handler;
 // Internal function declarations.
 static void receive(uint8_t const * data, size_t size); // Handle data received from the USB port.
 
-bool usb_terminal_init(usb_terminal_line_handler_t line_handler, usb_terminal_line_ending_t line_ending) {
-    if (line_handler == NULL) return false;
-    if (line_ending != USB_TERMINAL_EOL_CR
-        && line_ending != USB_TERMINAL_EOL_LF
-        && line_ending != USB_TERMINAL_EOL_CRLF)
+bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
+    if (line_handler == NULL || line_ending == NULL) return false;
+    if (strcmp(line_ending, USB_TERMINAL_EOL_CR) != 0
+        && strcmp(line_ending, USB_TERMINAL_EOL_LF) != 0
+        && strcmp(line_ending, USB_TERMINAL_EOL_CRLF) != 0)
         return false;
 
     m_line_handler = line_handler;
+    m_eol = (uint8_t const *)line_ending;
+    m_eol_size = strlen(line_ending);
 
-    if (line_ending == USB_TERMINAL_EOL_CR) {
-        m_eol = (uint8_t const *)USB_TERMINATOR_CR;
-        m_eol_size = sizeof(USB_TERMINATOR_CR) - 1;
-    } else if (line_ending == USB_TERMINAL_EOL_LF) {
-        m_eol = (uint8_t const *)USB_TERMINATOR_LF;
-        m_eol_size = sizeof(USB_TERMINATOR_LF) - 1;
-    } else {
-        m_eol = (uint8_t const *)USB_TERMINATOR_CRLF;
-        m_eol_size = sizeof(USB_TERMINATOR_CRLF) - 1;
-    }
-
-    m_echo_eol = (uint8_t const *)USB_TERMINATOR_CRLF;
-    m_echo_eol_size = sizeof(USB_TERMINATOR_CRLF) - 1;
+    m_echo_eol = (uint8_t const *)USB_TERMINAL_EOL_CRLF;
+    m_echo_eol_size = sizeof(USB_TERMINAL_EOL_CRLF) - 1;
 
     m_line_size = 0;
     m_line_too_long = false;
