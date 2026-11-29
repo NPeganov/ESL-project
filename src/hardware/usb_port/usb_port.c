@@ -65,7 +65,7 @@ static void tx_start(void) {
     APP_ERROR_CHECK(ret);
 
     // Advance the queue tail and wrap it to the beginning when reaching the queue end.
-    m_tx_queue_tail += chunk_size;
+    m_tx_queue_tail += chunk_size;  // At most reaches the queue end.
     if (m_tx_queue_tail == USB_PORT_TX_QUEUE_SIZE)
         m_tx_queue_tail = 0;
     m_tx_queue_count -= chunk_size;
