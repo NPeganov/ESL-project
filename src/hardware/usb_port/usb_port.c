@@ -156,11 +156,15 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
     return true;
 }
 
+// Queues data for asynchronous transmission.
+// Returns true when all bytes are accepted into the queue, not when transmitted.
 bool usb_port_write(uint8_t const * data, size_t size) {
+    // Reject writes when the port is unavailable or the queue has insufficient space.
     if (!m_initialized || !m_port_open || data == NULL || size == 0 ||
         size > USB_PORT_TX_QUEUE_SIZE - m_tx_queue_count)
         return false;
 
+    // Append each byte and wrap the head index at the end of the queue.
     for (size_t i = 0; i < size; i++) {
         m_tx_queue[m_tx_queue_head] = data[i];
         m_tx_queue_head++;
@@ -168,6 +172,7 @@ bool usb_port_write(uint8_t const * data, size_t size) {
         if (m_tx_queue_head == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_head = 0;
     }
 
+    // Account for the new data and start transmission if the USB port is ready.
     m_tx_queue_count += size;
     tx_queue_process();
 
