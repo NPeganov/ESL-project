@@ -114,7 +114,10 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
 
             m_port_open = true;
 
+            // Start receiving data from the host.
             rx_read_next();
+
+            // Resume transmission of any queued data.
             tx_queue_process();
             break;
 
