@@ -34,8 +34,13 @@ static bool m_port_open;
 static bool m_tx_busy;
 static usb_port_rx_handler_t m_rx_handler;
 
+// Internal function declarations.
 static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
-                              app_usbd_cdc_acm_user_event_t event);
+                              app_usbd_cdc_acm_user_event_t event); // Handle USB CDC ACM events.
+static void tx_queue_process(void);                                 // Process the TX queue.
+static void rx_process(void);                                       // Deliver received data to the RX handler.
+static void rx_read_and_process_next(void);                         // Read and process available RX data.
+static void tx_state_reset(void);                                    // Reset the TX queue and state.
 
 APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,              // Define the global CDC ACM instance used by this module.
                             usb_event_handler,             // Handle events reported by the CDC ACM class.
@@ -46,7 +51,6 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,              // Define the global CDC A
                             USB_PORT_DATA_EPOUT,            // Assign the OUT endpoint used to receive data from the host.
                             APP_USBD_CDC_COMM_PROTOCOL_NONE); // No class-specific communication protocol is used.
 
-// Processes the TX queue and starts the next transmission when possible.
 static void tx_queue_process(void) {
     if (!m_port_open || m_tx_busy || m_tx_queue_current_size == 0) return;
 
@@ -70,13 +74,11 @@ static void tx_queue_process(void) {
     m_tx_busy = true;
 }
 
-// Delivers the data currently available in the RX buffer to the registered handler.
 static void rx_process(void) {
     size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
     if (size > 0) m_rx_handler(m_rx_buffer, size);
 }
 
-// Processes data already buffered by the SDK and starts the next asynchronous receive when needed.
 static void rx_read_and_process_next(void) {
     ret_code_t ret;
 
