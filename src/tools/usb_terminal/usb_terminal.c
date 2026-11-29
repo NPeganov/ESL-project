@@ -41,7 +41,7 @@ static void append_data(uint8_t const * data, size_t size) {
         size_t available = USB_TERMINAL_BUFFER_SIZE - 1 - m_line_size;
         size_t copy_size = size < available ? size : available;
 
-        // Leave room for the terminating null character.
+        // Avoid calling memcpy() when there is no data to copy.
         if (copy_size > 0) {
             memcpy(&m_line[m_line_size], data, copy_size);
             m_line_size += copy_size;
