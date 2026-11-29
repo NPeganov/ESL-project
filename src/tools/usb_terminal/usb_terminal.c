@@ -95,7 +95,7 @@ static void complete_line(void) {
         m_line_handler(USB_TERMINAL_LINE_TOO_LONG, NULL);
     } else {
         // Terminate the buffered data and report the completed line.
-        m_line[m_line_size] = '\\0';
+        m_line[m_line_size] = '\0';
         m_line_size = 0;
         m_line_handler(USB_TERMINAL_LINE_OK, m_line);
     }
