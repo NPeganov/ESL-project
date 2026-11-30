@@ -12,11 +12,7 @@ static size_t find_eol_prefix_suffix_size(eol_detector_t const * detector) {
         max_suffix_size = detector->line_ending_size - 1;
 
     for (size_t suffix_size = max_suffix_size; suffix_size > 0; suffix_size--)
-        if (memcmp(
-            &detector->eol_candidate[detector->eol_candidate_size - suffix_size],
-            detector->line_ending,
-            suffix_size
-        ) == 0) return suffix_size;
+        if (memcmp(&detector->eol_candidate[detector->eol_candidate_size - suffix_size], detector->line_ending, suffix_size) == 0) return suffix_size;
 
     return 0;
 }
