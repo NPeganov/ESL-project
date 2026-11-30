@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "hardware/usb_port/usb_port.h"
 
@@ -26,10 +25,6 @@ static void process_detected_data(
 
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
-    if (strcmp(line_ending, USB_TERMINAL_EOL_CR) != 0
-        && strcmp(line_ending, USB_TERMINAL_EOL_LF) != 0
-        && strcmp(line_ending, USB_TERMINAL_EOL_CRLF) != 0)
-        return false;
 
     if (!eol_detector_init(&m_eol_detector, line_ending, process_detected_data)) return false;
 
