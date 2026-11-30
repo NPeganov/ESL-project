@@ -50,10 +50,9 @@ static void process_received_byte(eol_detector_t * detector, uint8_t received_by
     detector->eol_candidate[detector->eol_candidate_size++] = received_byte;
 
     // A matching prefix may become a complete line ending after the next byte.
-    if (memcmp(
-            detector->eol_candidate,
-            detector->line_ending,
-            detector->eol_candidate_size) == 0) {
+    if (memcmp(detector->eol_candidate,
+               detector->line_ending,
+               detector->eol_candidate_size) == 0) {
         // Report the complete line ending and clear the pending candidate.
         if (detector->eol_candidate_size == detector->line_ending_size) {
             detector->result_handler(EOL_DETECTOR_EOL, NULL, 0);
@@ -77,10 +76,9 @@ static size_t find_eol_prefix_suffix_size(eol_detector_t const * detector) {
 
     // Check suffixes from longest to shortest and return the first match.
     for (size_t suffix_size = max_suffix_size; suffix_size > 0; suffix_size--)
-        if (memcmp(
-                &detector->eol_candidate[detector->eol_candidate_size - suffix_size],
-                detector->line_ending,
-                suffix_size) == 0) return suffix_size;
+        if (memcmp(&detector->eol_candidate[detector->eol_candidate_size - suffix_size],
+                   detector->line_ending,
+                   suffix_size) == 0) return suffix_size;
 
     return 0;
 }
