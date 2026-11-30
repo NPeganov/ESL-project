@@ -5,72 +5,85 @@
 
 #include "eol_detector.h"
 
-// Keep the longest suffix that could still be the beginning of an EOL.
-static size_t find_suffix_size(eol_detector_t const * detector) {
-    size_t max_size = detector->pending_size;
-    if (max_size >= detector->eol_size)
-        max_size = detector->eol_size - 1;
+// Find the longest candidate suffix that matches the beginning of the line ending.
+static size_t find_eol_prefix_suffix_size(eol_detector_t const * detector) {
+    size_t max_suffix_size = detector->eol_candidate_size;
+    if (max_suffix_size >= detector->line_ending_size)
+        max_suffix_size = detector->line_ending_size - 1;
 
-    for (size_t size = max_size; size > 0; size--)
-        if (memcmp(&detector->pending[detector->pending_size - size], detector->eol, size) == 0) return size;
+    for (size_t suffix_size = max_suffix_size; suffix_size > 0; suffix_size--)
+        if (memcmp(
+            &detector->eol_candidate[detector->eol_candidate_size - suffix_size],
+            detector->line_ending,
+            suffix_size
+        ) == 0) return suffix_size;
 
     return 0;
 }
 
-// Report bytes that cannot belong to an EOL and keep the remaining candidate.
-static void emit_data(eol_detector_t * detector, size_t size) {
-    if (size == 0) return;
+// Report bytes that cannot belong to a line ending and keep the remaining candidate.
+static void report_data(eol_detector_t * detector, size_t data_size) {
+    if (data_size == 0) return;
 
-    detector->handler(EOL_DETECTOR_DATA, detector->pending, size);
+    detector->result_handler(EOL_DETECTOR_DATA, detector->eol_candidate, data_size);
 
-    detector->pending_size -= size;
-    if (detector->pending_size > 0)
-        memmove(detector->pending, &detector->pending[size], detector->pending_size);
+    detector->eol_candidate_size -= data_size;
+    if (detector->eol_candidate_size > 0)
+        memmove(
+            detector->eol_candidate,
+            &detector->eol_candidate[data_size],
+            detector->eol_candidate_size
+        );
 }
 
-// Add one byte to the candidate and resolve it when it no longer matches the EOL.
-static void process_byte(eol_detector_t * detector, uint8_t byte) {
-    detector->pending[detector->pending_size++] = byte;
+// Add a received byte to the candidate and resolve it when it no longer matches.
+static void process_received_byte(eol_detector_t * detector, uint8_t received_byte) {
+    detector->eol_candidate[detector->eol_candidate_size++] = received_byte;
 
-    // A matching prefix may become a complete EOL after the next byte.
-    if (memcmp(detector->pending, detector->eol, detector->pending_size) == 0) {
-        if (detector->pending_size == detector->eol_size) {
-            detector->handler(EOL_DETECTOR_EOL, NULL, 0);
-            detector->pending_size = 0;
+    // A matching prefix may become a complete line ending after the next byte.
+    if (memcmp(
+        detector->eol_candidate,
+        detector->line_ending,
+        detector->eol_candidate_size
+    ) == 0) {
+        if (detector->eol_candidate_size == detector->line_ending_size) {
+            detector->result_handler(EOL_DETECTOR_EOL, NULL, 0);
+            detector->eol_candidate_size = 0;
         }
         return;
     }
 
     // Preserve an overlapping prefix instead of discarding the whole candidate.
-    size_t suffix_size = find_suffix_size(detector);
-    emit_data(detector, detector->pending_size - suffix_size);
+    size_t matching_suffix_size = find_eol_prefix_suffix_size(detector);
+    size_t data_size = detector->eol_candidate_size - matching_suffix_size;
+    report_data(detector, data_size);
 }
 
-// Initializes the detector and copies the configured EOL into its state.
+// Initializes the detector and copies the configured line ending into its state.
 bool eol_detector_init(
     eol_detector_t * detector,
-    char const * eol,
-    eol_detector_handler_t handler) {
-    if (detector == NULL || eol == NULL || handler == NULL) return false;
+    char const * line_ending,
+    eol_detector_handler_t result_handler) {
+    if (detector == NULL || line_ending == NULL || result_handler == NULL) return false;
 
-    size_t eol_size = strlen(eol);
-    if (eol_size == 0 || eol_size > EOL_DETECTOR_MAX_EOL_SIZE) return false;
+    size_t line_ending_size = strlen(line_ending);
+    if (line_ending_size == 0 || line_ending_size > EOL_DETECTOR_MAX_EOL_SIZE) return false;
 
-    memcpy(detector->eol, eol, eol_size);
-    detector->eol_size = eol_size;
-    detector->pending_size = 0;
-    detector->handler = handler;
+    memcpy(detector->line_ending, line_ending, line_ending_size);
+    detector->line_ending_size = line_ending_size;
+    detector->eol_candidate_size = 0;
+    detector->result_handler = result_handler;
 
     return true;
 }
 
-// Reports ordinary data and complete EOLs in the received byte stream.
+// Reports ordinary data and complete line endings found in the received byte stream.
 void eol_detector_process(
     eol_detector_t * detector,
-    uint8_t const * data,
-    size_t size) {
-    if (detector == NULL || data == NULL || size == 0) return;
+    uint8_t const * received_data,
+    size_t received_size) {
+    if (detector == NULL || received_data == NULL || received_size == 0) return;
 
-    for (size_t i = 0; i < size; i++)
-        process_byte(detector, data[i]);
+    for (size_t i = 0; i < received_size; i++)
+        process_received_byte(detector, received_data[i]);
 }
