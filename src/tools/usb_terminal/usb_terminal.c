@@ -67,7 +67,7 @@ static void echo_data(uint8_t const * data, size_t size) {
     if (size > 0) usb_terminal_write(data, size);
 }
 
-// Append received bytes to the current line, marking it too long if they do not fit.
+// Append received bytes to the current line, marking it invalid or too long when necessary.
 static void append_data(uint8_t const * data, size_t size) {
     if (m_line_too_long || m_line_invalid) return;
 
@@ -75,7 +75,7 @@ static void append_data(uint8_t const * data, size_t size) {
     size_t available = USB_TERMINAL_BUFFER_SIZE - 1 - m_line_size;
 
     // Reject a null byte if it occurs before the line exceeds the buffer.
-    uint8_t const * null_byte = memchr(data, '\\0', size);
+    uint8_t const * null_byte = memchr(data, '\0', size);
     if (null_byte != NULL && (size_t)(null_byte - data) <= available) {
         m_line_invalid = true;
         return;
