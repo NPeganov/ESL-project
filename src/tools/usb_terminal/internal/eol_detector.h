@@ -12,6 +12,7 @@ typedef enum {
     EOL_DETECTOR_EOL
 } eol_detector_result_t;
 
+// DATA bytes are valid only during the callback; EOL is reported with NULL and size 0.
 typedef void (*eol_detector_handler_t)(
     eol_detector_result_t result,
     uint8_t const * data,
@@ -19,21 +20,21 @@ typedef void (*eol_detector_handler_t)(
 );
 
 typedef struct {
-    uint8_t const * eol;
+    uint8_t eol[EOL_DETECTOR_MAX_EOL_SIZE];
     size_t eol_size;
-    uint8_t match[EOL_DETECTOR_MAX_EOL_SIZE];
-    size_t match_size;
+    uint8_t pending[EOL_DETECTOR_MAX_EOL_SIZE];
+    size_t pending_size;
     eol_detector_handler_t handler;
 } eol_detector_t;
 
-// Initializes the EOL detector with the configured line ending.
+// Initializes the detector and copies the configured EOL into its state.
 bool eol_detector_init(
     eol_detector_t * detector,
     char const * eol,
     eol_detector_handler_t handler
 );
 
-// Processes received data and reports ordinary data and complete EOLs.
+// Reports ordinary data as soon as it can no longer be part of the EOL.
 void eol_detector_process(
     eol_detector_t * detector,
     uint8_t const * data,
