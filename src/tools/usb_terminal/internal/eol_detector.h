@@ -16,8 +16,7 @@ typedef enum {
 typedef void (*eol_detector_handler_t)(
     eol_detector_result_t result,
     uint8_t const * data,
-    size_t size
-);
+    size_t size);
 
 typedef struct {
     uint8_t eol[EOL_DETECTOR_MAX_EOL_SIZE];
@@ -31,14 +30,12 @@ typedef struct {
 bool eol_detector_init(
     eol_detector_t * detector,
     char const * eol,
-    eol_detector_handler_t handler
-);
+    eol_detector_handler_t handler);
 
 // Reports ordinary data as soon as it can no longer be part of the EOL.
 void eol_detector_process(
     eol_detector_t * detector,
     uint8_t const * data,
-    size_t size
-);
+    size_t size);
 
 #endif
