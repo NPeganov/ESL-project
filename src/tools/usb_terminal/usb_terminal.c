@@ -67,7 +67,7 @@ static void append_data(uint8_t const * data, size_t size) {
 
     // Check each byte before appending it to the line.
     for (size_t i = 0; i < size; i++) {
-        if (data[i] == '\\0') {
+        if (data[i] == '\0') {
             m_line_error = USB_TERMINAL_LINE_INVALID;
             return;
         }
@@ -88,7 +88,7 @@ static void complete_line(void) {
 
     // Add the string terminator only when the line is valid.
     if (result == USB_TERMINAL_LINE_OK) {
-        m_line[m_line_size] = '\\0';
+        m_line[m_line_size] = '\0';
         line = m_line;
     }
 
