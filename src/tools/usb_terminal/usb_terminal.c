@@ -18,10 +18,7 @@ static eol_detector_t m_eol_detector;
 
 // Internal function declarations.
 static void receive(uint8_t const * data, size_t size);
-static void process_detected_data(
-    eol_detector_result_t result,
-    uint8_t const * data,
-    size_t size);
+static void process_detected_data(eol_detector_result_t result, uint8_t const * data, size_t size);
 static void echo_data(uint8_t const * data, size_t size);
 static void append_data(uint8_t const * data, size_t size);
 static void complete_line(void);
