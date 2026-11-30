@@ -22,8 +22,7 @@ static void receive(uint8_t const * data, size_t size); // Handle data received 
 static void process_detected_data(
     eol_detector_result_t result,
     uint8_t const * data,
-    size_t size
-); // Process data reported by the EOL detector.
+    size_t size); // Process data reported by the EOL detector.
 
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
@@ -89,8 +88,7 @@ static void complete_line(void) {
 static void process_detected_data(
     eol_detector_result_t result,
     uint8_t const * data,
-    size_t size
-) {
+    size_t size) {
     // Echo ordinary data and append it to the current line.
     if (result == EOL_DETECTOR_DATA) {
         echo_data(data, size);
