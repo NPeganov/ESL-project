@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "hardware/usb_port/usb_port.h"
 
@@ -13,8 +12,7 @@
 
 static char m_line[USB_TERMINAL_BUFFER_SIZE];
 static size_t m_line_size;
-static bool m_line_too_long;
-static bool m_line_invalid;
+static usb_terminal_line_result_t m_line_error;
 static usb_terminal_line_handler_t m_line_handler;
 static eol_detector_t m_eol_detector;
 
@@ -34,8 +32,7 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
 
     m_line_handler = line_handler;
     m_line_size = 0;
-    m_line_too_long = false;
-    m_line_invalid = false;
+    m_line_error = USB_TERMINAL_LINE_OK;
 
     return usb_port_init(receive);
 }
@@ -67,54 +64,40 @@ static void echo_data(uint8_t const * data, size_t size) {
     if (size > 0) usb_terminal_write(data, size);
 }
 
-// Append received bytes to the current line, marking it invalid or too long when necessary.
+// Append received bytes to the current line, stopping at the first error.
 static void append_data(uint8_t const * data, size_t size) {
-    if (m_line_too_long || m_line_invalid) return;
+    if (m_line_error != USB_TERMINAL_LINE_OK) return;
 
-    // Reserve space for the terminating null character.
-    size_t available = USB_TERMINAL_BUFFER_SIZE - 1 - m_line_size;
+    // Check each byte before appending it to the line.
+    for (size_t i = 0; i < size; i++) {
+        if (data[i] == '\\0') {
+            m_line_error = USB_TERMINAL_LINE_INVALID;
+            return;
+        }
 
-    // Reject a null byte if it occurs before the line exceeds the buffer.
-    uint8_t const * null_byte = memchr(data, '\0', size);
-    if (null_byte != NULL && (size_t)(null_byte - data) <= available) {
-        m_line_invalid = true;
-        return;
+        if (m_line_size >= USB_TERMINAL_BUFFER_SIZE - 1) {
+            m_line_error = USB_TERMINAL_LINE_TOO_LONG;
+            return;
+        }
+
+        m_line[m_line_size++] = data[i];
     }
-
-    size_t copy_size = size < available ? size : available;
-
-    // Copy only when there are bytes to append.
-    if (copy_size > 0) {
-        memcpy(&m_line[m_line_size], data, copy_size);
-        m_line_size += copy_size;
-    }
-
-    // Stop accumulating data when the current line exceeds the buffer capacity.
-    if (copy_size < size) m_line_too_long = true;
 }
 
 // Complete the current line and report its result to the registered handler.
 static void complete_line(void) {
-    usb_terminal_line_result_t result;
-    char const * line;
+    usb_terminal_line_result_t result = m_line_error;
+    char const * line = NULL;
 
-    // Select the callback result and line pointer based on the line state.
-    if (m_line_invalid) {
-        result = USB_TERMINAL_LINE_INVALID;
-        line = NULL;
-    } else if (m_line_too_long) {
-        result = USB_TERMINAL_LINE_TOO_LONG;
-        line = NULL;
-    } else {
-        m_line[m_line_size] = '\0';
-        result = USB_TERMINAL_LINE_OK;
+    // Add the string terminator only when the line is valid.
+    if (result == USB_TERMINAL_LINE_OK) {
+        m_line[m_line_size] = '\\0';
         line = m_line;
     }
 
     // Reset the line state before invoking the callback.
     m_line_size = 0;
-    m_line_too_long = false;
-    m_line_invalid = false;
+    m_line_error = USB_TERMINAL_LINE_OK;
     m_line_handler(result, line);
 }
 
