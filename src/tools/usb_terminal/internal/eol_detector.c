@@ -45,8 +45,8 @@ static void process_received_byte(eol_detector_t * detector, uint8_t received_by
     if (memcmp(detector->eol_candidate,
                detector->line_ending,
                detector->eol_candidate_size) == 0) {
+        // Report the complete line ending and clear the pending candidate.
         if (detector->eol_candidate_size == detector->line_ending_size) {
-            // Report the complete line ending and clear the pending candidate.
             detector->result_handler(EOL_DETECTOR_EOL, NULL, 0);
             detector->eol_candidate_size = 0;
         }
