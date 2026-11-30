@@ -35,6 +35,7 @@ SRC_FILES += \
   $(PROJ_DIR)/main.c \
   $(PROJ_DIR)/hardware/usb_port/usb_port.c \
   $(PROJ_DIR)/tools/usb_terminal/usb_terminal.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/eol_detector.c \
   $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
   $(PROJ_DIR)/tools/flash_storage_log/flash_storage_log.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker.c \
