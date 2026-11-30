@@ -26,7 +26,6 @@ static void process_detected_data(
 
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
-
     if (!eol_detector_init(&m_eol_detector, line_ending, process_detected_data)) return false;
 
     m_line_handler = line_handler;
