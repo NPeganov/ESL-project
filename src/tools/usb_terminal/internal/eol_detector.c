@@ -50,8 +50,7 @@ static void process_byte(eol_detector_t * detector, uint8_t byte) {
 bool eol_detector_init(
     eol_detector_t * detector,
     char const * eol,
-    eol_detector_handler_t handler
-) {
+    eol_detector_handler_t handler) {
     if (detector == NULL || eol == NULL || handler == NULL) return false;
 
     size_t eol_size = strlen(eol);
@@ -69,8 +68,7 @@ bool eol_detector_init(
 void eol_detector_process(
     eol_detector_t * detector,
     uint8_t const * data,
-    size_t size
-) {
+    size_t size) {
     if (detector == NULL || data == NULL || size == 0) return;
 
     for (size_t i = 0; i < size; i++)
