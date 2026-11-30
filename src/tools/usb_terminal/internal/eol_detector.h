@@ -19,14 +19,14 @@ typedef void (*eol_detector_handler_t)(
     size_t size);
 
 typedef struct {
-    uint8_t line_ending[MAX_EOL_SIZE];
-    size_t line_ending_size;
-    uint8_t eol_candidate[MAX_EOL_SIZE];
-    size_t eol_candidate_size;
-    eol_detector_handler_t result_handler;
+    uint8_t line_ending[MAX_EOL_SIZE]; // Configured line-ending byte sequence.
+    size_t line_ending_size; // Length of the configured line ending.
+    uint8_t eol_candidate[MAX_EOL_SIZE]; // Bytes that may form a line ending.
+    size_t eol_candidate_size; // Number of pending candidate bytes.
+    eol_detector_handler_t result_handler; // Receives confirmed data and detected line endings.
 } eol_detector_t;
 
-// Initializes the detector with a line ending and a handler for detected data and EOLs.
+// Initializes the detector with a non-empty line ending of up to MAX_EOL_SIZE bytes.
 bool eol_detector_init(
     eol_detector_t * detector,
     char const * line_ending,
