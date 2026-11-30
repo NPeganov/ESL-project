@@ -5,33 +5,27 @@
 
 #include "hardware/usb_port/usb_port.h"
 
+#include "internal/eol_detector.h"
+
 #include "usb_terminal.h"
 
 #define USB_TERMINAL_BUFFER_SIZE 512
 
-typedef enum {
-    EOL_SEARCH_NOT_FOUND,
-    EOL_SEARCH_FOUND,
-    EOL_SEARCH_INCOMPLETE
-} eol_search_result_t;
-
 static char m_line[USB_TERMINAL_BUFFER_SIZE];
 static size_t m_line_size;
 static bool m_line_too_long;
-static bool m_pending_cr;
-static uint8_t const * m_eol;
-static size_t m_eol_size;
 static uint8_t const * m_echo_eol;
 static size_t m_echo_eol_size;
 static usb_terminal_line_handler_t m_line_handler;
+static eol_detector_t m_eol_detector;
 
 // Internal function declarations.
 static void receive(uint8_t const * data, size_t size); // Handle data received from the USB port.
-static eol_search_result_t find_eol(
+static void process_detected_data(
+    eol_detector_result_t result,
     uint8_t const * data,
-    size_t size,
-    size_t * eol_position
-); // Find a complete or partial line ending in the received data.
+    size_t size
+); // Process data reported by the EOL detector.
 
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
@@ -41,15 +35,19 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
         return false;
 
     m_line_handler = line_handler;
-    m_eol = (uint8_t const *)line_ending;
-    m_eol_size = strlen(line_ending);
 
     m_echo_eol = (uint8_t const *)USB_TERMINAL_EOL_CRLF;
     m_echo_eol_size = sizeof(USB_TERMINAL_EOL_CRLF) - 1;
 
     m_line_size = 0;
     m_line_too_long = false;
-    m_pending_cr = false;
+
+    if (!eol_detector_init(
+        &m_eol_detector,
+        line_ending,
+        process_detected_data
+    ))
+        return false;
 
     return usb_port_init(receive);
 }
@@ -99,68 +97,23 @@ static void complete_line(void) {
     }
 }
 
-// Find a complete line ending or a partial line ending at the end of the data block.
-static eol_search_result_t find_eol(
+// Process data reported by the EOL detector.
+static void process_detected_data(
+    eol_detector_result_t result,
     uint8_t const * data,
-    size_t size,
-    size_t * eol_position
+    size_t size
 ) {
-    if (size >= m_eol_size) {
-        for (size_t i = 0; i <= size - m_eol_size; i++) {
-            if (memcmp(&data[i], m_eol, m_eol_size) == 0) {
-                *eol_position = i;
-                return EOL_SEARCH_FOUND;
-            }
-        }
+    if (result == EOL_DETECTOR_DATA) {
+        process_data(data, size);
+    } else {
+        echo_data(m_echo_eol, m_echo_eol_size);
+        complete_line();
     }
-
-    size_t max_prefix_size = size < m_eol_size - 1 ? size : m_eol_size - 1;
-
-    for (size_t prefix_size = max_prefix_size; prefix_size > 0; prefix_size--) {
-        if (memcmp(&data[size - prefix_size], m_eol, prefix_size) == 0) {
-            *eol_position = size - prefix_size;
-            return EOL_SEARCH_INCOMPLETE;
-        }
-    }
-
-    return EOL_SEARCH_NOT_FOUND;
 }
 
-// Separate line contents from line endings in the received byte stream.
+// Handle data received from the USB port.
 static void receive(uint8_t const * data, size_t size) {
-    size_t start = 0;
-
-    while (start < size) {
-        if (m_pending_cr) {
-            if (data[start] == m_eol[1]) {
-                echo_data(m_echo_eol, m_echo_eol_size);
-                m_pending_cr = false;
-                complete_line();
-                start++;
-                continue;
-            }
-
-            process_data(m_eol, 1);
-            m_pending_cr = false;
-        }
-
-        size_t eol_position = 0;
-        eol_search_result_t result = find_eol(&data[start], size - start, &eol_position);
-
-        if (result == EOL_SEARCH_FOUND) {
-            process_data(&data[start], eol_position);
-            echo_data(m_echo_eol, m_echo_eol_size);
-            complete_line();
-            start += eol_position + m_eol_size;
-        } else if (result == EOL_SEARCH_INCOMPLETE) {
-            process_data(&data[start], eol_position);
-            m_pending_cr = true;
-            return;
-        } else {
-            process_data(&data[start], size - start);
-            return;
-        }
-    }
+    eol_detector_process(&m_eol_detector, data, size);
 }
 
 bool usb_terminal_write(uint8_t const * data, size_t size) {
