@@ -42,12 +42,7 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
     m_line_size = 0;
     m_line_too_long = false;
 
-    if (!eol_detector_init(
-        &m_eol_detector,
-        line_ending,
-        process_detected_data
-    ))
-        return false;
+    if (!eol_detector_init(&m_eol_detector, line_ending, process_detected_data)) return false;
 
     return usb_port_init(receive);
 }
