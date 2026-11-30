@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define EOL_DETECTOR_MAX_EOL_SIZE 16
+#define MAX_EOL_SIZE 16
 
 typedef enum {
     EOL_DETECTOR_DATA,
@@ -19,9 +19,9 @@ typedef void (*eol_detector_handler_t)(
     size_t size);
 
 typedef struct {
-    uint8_t line_ending[EOL_DETECTOR_MAX_EOL_SIZE];
+    uint8_t line_ending[MAX_EOL_SIZE];
     size_t line_ending_size;
-    uint8_t eol_candidate[EOL_DETECTOR_MAX_EOL_SIZE];
+    uint8_t eol_candidate[MAX_EOL_SIZE];
     size_t eol_candidate_size;
     eol_detector_handler_t result_handler;
 } eol_detector_t;
