@@ -14,10 +14,9 @@ static size_t find_eol_prefix_suffix_size(eol_detector_t const * detector) {
 
     // Check suffixes from longest to shortest and return the first match.
     for (size_t suffix_size = max_suffix_size; suffix_size > 0; suffix_size--)
-        if (memcmp(
-            &detector->eol_candidate[detector->eol_candidate_size - suffix_size],
-            detector->line_ending,
-            suffix_size) == 0) return suffix_size;
+        if (memcmp(&detector->eol_candidate[detector->eol_candidate_size - suffix_size],
+                   detector->line_ending,
+                   suffix_size) == 0) return suffix_size;
 
     return 0;
 }
@@ -32,11 +31,9 @@ static void report_data(eol_detector_t * detector, size_t data_size) {
     // Remove reported bytes and move the possible line-ending prefix to the beginning.
     detector->eol_candidate_size -= data_size;
     if (detector->eol_candidate_size > 0)
-        memmove(
-            detector->eol_candidate,
-            &detector->eol_candidate[data_size],
-            detector->eol_candidate_size
-        );
+        memmove(detector->eol_candidate,
+                &detector->eol_candidate[data_size],
+                detector->eol_candidate_size);
 }
 
 // Add a received byte to the candidate and resolve it when it no longer matches.
@@ -45,10 +42,9 @@ static void process_received_byte(eol_detector_t * detector, uint8_t received_by
     detector->eol_candidate[detector->eol_candidate_size++] = received_byte;
 
     // A matching prefix may become a complete line ending after the next byte.
-    if (memcmp(
-        detector->eol_candidate,
-        detector->line_ending,
-        detector->eol_candidate_size) == 0) {
+    if (memcmp(detector->eol_candidate,
+               detector->line_ending,
+               detector->eol_candidate_size) == 0) {
         if (detector->eol_candidate_size == detector->line_ending_size) {
             // Report the complete line ending and clear the pending candidate.
             detector->result_handler(EOL_DETECTOR_EOL, NULL, 0);
@@ -73,7 +69,7 @@ bool eol_detector_init(
 
     // Ensure the line ending fits into the detector's fixed-size buffer.
     size_t line_ending_size = strlen(line_ending);
-    if (line_ending_size == 0 || line_ending_size > EOL_DETECTOR_MAX_EOL_SIZE) return false;
+    if (line_ending_size == 0 || line_ending_size > MAX_EOL_SIZE) return false;
 
     // Store the line ending and reset the detector's pending state.
     memcpy(detector->line_ending, line_ending, line_ending_size);
