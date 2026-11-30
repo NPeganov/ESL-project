@@ -14,6 +14,7 @@
 static char m_line[USB_TERMINAL_BUFFER_SIZE];
 static size_t m_line_size;
 static bool m_line_too_long;
+static bool m_line_invalid;
 static usb_terminal_line_handler_t m_line_handler;
 static eol_detector_t m_eol_detector;
 
@@ -34,6 +35,7 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
     m_line_handler = line_handler;
     m_line_size = 0;
     m_line_too_long = false;
+    m_line_invalid = false;
 
     return usb_port_init(receive);
 }
@@ -67,10 +69,18 @@ static void echo_data(uint8_t const * data, size_t size) {
 
 // Append received bytes to the current line, marking it too long if they do not fit.
 static void append_data(uint8_t const * data, size_t size) {
-    if (m_line_too_long) return;
+    if (m_line_too_long || m_line_invalid) return;
 
     // Reserve space for the terminating null character.
     size_t available = USB_TERMINAL_BUFFER_SIZE - 1 - m_line_size;
+
+    // Reject a null byte if it occurs before the line exceeds the buffer.
+    uint8_t const * null_byte = memchr(data, '\\0', size);
+    if (null_byte != NULL && (size_t)(null_byte - data) <= available) {
+        m_line_invalid = true;
+        return;
+    }
+
     size_t copy_size = size < available ? size : available;
 
     // Copy only when there are bytes to append.
@@ -88,8 +98,11 @@ static void complete_line(void) {
     usb_terminal_line_result_t result;
     char const * line;
 
-    // Select the callback result and line pointer based on the buffer state.
-    if (m_line_too_long) {
+    // Select the callback result and line pointer based on the line state.
+    if (m_line_invalid) {
+        result = USB_TERMINAL_LINE_INVALID;
+        line = NULL;
+    } else if (m_line_too_long) {
         result = USB_TERMINAL_LINE_TOO_LONG;
         line = NULL;
     } else {
@@ -101,6 +114,7 @@ static void complete_line(void) {
     // Reset the line state before invoking the callback.
     m_line_size = 0;
     m_line_too_long = false;
+    m_line_invalid = false;
     m_line_handler(result, line);
 }
 
