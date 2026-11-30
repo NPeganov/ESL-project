@@ -5,67 +5,53 @@
 
 #include "eol_detector.h"
 
-// Find the longest suffix of the current match that is also a prefix of the EOL.
-static size_t find_prefix_suffix(eol_detector_t const * detector) {
-    size_t max_size = detector->match_size < detector->eol_size - 1
-        ? detector->match_size
+// Keep the longest suffix that could still be the beginning of an EOL.
+static size_t find_suffix_size(eol_detector_t const * detector) {
+    size_t max_size = detector->pending_size < detector->eol_size - 1
+        ? detector->pending_size
         : detector->eol_size - 1;
 
-    for (size_t size = max_size; size > 0; size--) {
+    for (size_t size = max_size; size > 0; size--)
         if (memcmp(
-            &detector->match[detector->match_size - size],
+            &detector->pending[detector->pending_size - size],
             detector->eol,
             size
         ) == 0)
             return size;
-    }
 
     return 0;
 }
 
-// Report ordinary data and remove it from the pending EOL candidate.
+// Report bytes that cannot belong to an EOL and keep the remaining candidate.
 static void emit_data(eol_detector_t * detector, size_t size) {
     if (size == 0) return;
 
-    detector->handler(
-        EOL_DETECTOR_DATA,
-        detector->match,
-        size
-    );
+    detector->handler(EOL_DETECTOR_DATA, detector->pending, size);
 
-    detector->match_size -= size;
-    if (detector->match_size > 0)
-        memmove(detector->match, &detector->match[size], detector->match_size);
+    detector->pending_size -= size;
+    if (detector->pending_size > 0)
+        memmove(detector->pending, &detector->pending[size], detector->pending_size);
 }
 
-// Resolve a mismatch in the pending EOL candidate.
-static void resolve_mismatch(eol_detector_t * detector) {
-    size_t suffix_size = find_prefix_suffix(detector);
-    size_t data_size = detector->match_size - suffix_size;
-
-    emit_data(detector, data_size);
-}
-
-// Process one byte and update the EOL candidate.
+// Add one byte to the candidate and resolve it when it no longer matches the EOL.
 static void process_byte(eol_detector_t * detector, uint8_t byte) {
-    detector->match[detector->match_size++] = byte;
+    detector->pending[detector->pending_size++] = byte;
 
-    if (memcmp(
-        detector->match,
-        detector->eol,
-        detector->match_size
-    ) == 0) {
-        if (detector->match_size == detector->eol_size) {
+    // A matching prefix may become a complete EOL after the next byte.
+    if (memcmp(detector->pending, detector->eol, detector->pending_size) == 0) {
+        if (detector->pending_size == detector->eol_size) {
             detector->handler(EOL_DETECTOR_EOL, NULL, 0);
-            detector->match_size = 0;
+            detector->pending_size = 0;
         }
         return;
     }
 
-    resolve_mismatch(detector);
+    // Preserve an overlapping prefix instead of discarding the whole candidate.
+    size_t suffix_size = find_suffix_size(detector);
+    emit_data(detector, detector->pending_size - suffix_size);
 }
 
-// Initializes the EOL detector with the configured line ending.
+// Initializes the detector and copies the configured EOL into its state.
 bool eol_detector_init(
     eol_detector_t * detector,
     char const * eol,
@@ -76,21 +62,21 @@ bool eol_detector_init(
     size_t eol_size = strlen(eol);
     if (eol_size == 0 || eol_size > EOL_DETECTOR_MAX_EOL_SIZE) return false;
 
-    detector->eol = (uint8_t const *)eol;
+    memcpy(detector->eol, eol, eol_size);
     detector->eol_size = eol_size;
-    detector->match_size = 0;
+    detector->pending_size = 0;
     detector->handler = handler;
 
     return true;
 }
 
-// Processes received data and reports ordinary data and complete EOLs.
+// Reports ordinary data and complete EOLs in the received byte stream.
 void eol_detector_process(
     eol_detector_t * detector,
     uint8_t const * data,
     size_t size
 ) {
-    if (size == 0) return;
+    if (detector == NULL || data == NULL || size == 0) return;
 
     for (size_t i = 0; i < size; i++)
         process_byte(detector, data[i]);
