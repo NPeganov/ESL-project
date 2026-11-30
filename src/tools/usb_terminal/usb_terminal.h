@@ -18,15 +18,14 @@ typedef enum {
 // The line is valid only during the callback and is NULL if it was too long.
 typedef void (*usb_terminal_line_handler_t)(
     usb_terminal_line_result_t result,
-    char const * line
-);
+    char const * line);
 
 // Initializes line input and the underlying USB port.
 // The USB stack must be initialized, and USB event processing must not have started.
+// Any non-empty line ending of up to four bytes is supported.
 bool usb_terminal_init(
     usb_terminal_line_handler_t line_handler,
-    char const * line_ending
-);
+    char const * line_ending);
 
 // Sends data through the underlying USB port.
 // Returns true if the entire data block was queued successfully.
