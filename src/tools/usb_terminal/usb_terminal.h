@@ -11,11 +11,13 @@
 
 typedef enum {
     USB_TERMINAL_LINE_OK,
-    USB_TERMINAL_LINE_TOO_LONG
+    USB_TERMINAL_LINE_TOO_LONG,
+    USB_TERMINAL_LINE_INVALID
 } usb_terminal_line_result_t;
 
 // Called when an input line is completed.
-// The line is valid only during the callback and is NULL if it was too long.
+// The line is valid only during the callback and is NULL if it was too long or invalid.
+// Input lines containing a null byte are reported as invalid.
 typedef void (*usb_terminal_line_handler_t)(
     usb_terminal_line_result_t result,
     char const * line);
