@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define MAX_EOL_SIZE 16
+#define MAX_EOL_SIZE 4
 
 typedef enum {
     EOL_DETECTOR_DATA,
