@@ -18,11 +18,14 @@ static usb_terminal_line_handler_t m_line_handler;
 static eol_detector_t m_eol_detector;
 
 // Internal function declarations.
-static void receive(uint8_t const * data, size_t size); // Handle data received from the USB port.
+static void receive(uint8_t const * data, size_t size);
 static void process_detected_data(
     eol_detector_result_t result,
     uint8_t const * data,
-    size_t size); // Process data reported by the EOL detector.
+    size_t size);
+static void echo_data(uint8_t const * data, size_t size);
+static void append_data(uint8_t const * data, size_t size);
+static void complete_line(void);
 
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
@@ -33,6 +36,33 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
     m_line_too_long = false;
 
     return usb_port_init(receive);
+}
+
+// Handle data received from the USB port.
+static void receive(uint8_t const * data, size_t size) {
+    eol_detector_process(&m_eol_detector, data, size);
+}
+
+// Process data reported by the EOL detector.
+static void process_detected_data(
+    eol_detector_result_t result,
+    uint8_t const * data,
+    size_t size) {
+    // Echo ordinary data and append it to the current line.
+    if (result == EOL_DETECTOR_DATA) {
+        echo_data(data, size);
+        append_data(data, size);
+        return;
+    }
+
+    // Normalize every recognized line ending to CRLF in the terminal echo.
+    echo_data((uint8_t const *)USB_TERMINAL_EOL_CRLF, sizeof(USB_TERMINAL_EOL_CRLF) - 1);
+    complete_line();
+}
+
+// Send data to the terminal echo.
+static void echo_data(uint8_t const * data, size_t size) {
+    if (size > 0) usb_terminal_write(data, size);
 }
 
 // Append received bytes to the current line, marking it too long if they do not fit.
@@ -51,11 +81,6 @@ static void append_data(uint8_t const * data, size_t size) {
 
     // Stop accumulating data when the current line exceeds the buffer capacity.
     if (copy_size < size) m_line_too_long = true;
-}
-
-// Send data to the terminal echo.
-static void echo_data(uint8_t const * data, size_t size) {
-    if (size > 0) usb_terminal_write(data, size);
 }
 
 // Complete the current line and report its result to the registered handler.
@@ -77,28 +102,6 @@ static void complete_line(void) {
     m_line_size = 0;
     m_line_too_long = false;
     m_line_handler(result, line);
-}
-
-// Process data reported by the EOL detector.
-static void process_detected_data(
-    eol_detector_result_t result,
-    uint8_t const * data,
-    size_t size) {
-    // Echo ordinary data and append it to the current line.
-    if (result == EOL_DETECTOR_DATA) {
-        echo_data(data, size);
-        append_data(data, size);
-        return;
-    }
-
-    // Normalize every recognized line ending to CRLF in the terminal echo.
-    echo_data((uint8_t const *)USB_TERMINAL_EOL_CRLF, sizeof(USB_TERMINAL_EOL_CRLF) - 1);
-    complete_line();
-}
-
-// Handle data received from the USB port.
-static void receive(uint8_t const * data, size_t size) {
-    eol_detector_process(&m_eol_detector, data, size);
 }
 
 bool usb_terminal_write(uint8_t const * data, size_t size) {
