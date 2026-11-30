@@ -93,8 +93,7 @@ static void report_data(eol_detector_t * detector, size_t data_size) {
     // Remove reported bytes and move the possible line-ending prefix to the beginning.
     detector->eol_candidate_size -= data_size;
     if (detector->eol_candidate_size > 0)
-        memmove(
-            detector->eol_candidate,
-            &detector->eol_candidate[data_size],
-            detector->eol_candidate_size);
+        memmove(detector->eol_candidate,
+                &detector->eol_candidate[data_size],
+                detector->eol_candidate_size);
 }
