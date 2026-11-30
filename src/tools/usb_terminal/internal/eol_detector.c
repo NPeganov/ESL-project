@@ -7,17 +7,12 @@
 
 // Keep the longest suffix that could still be the beginning of an EOL.
 static size_t find_suffix_size(eol_detector_t const * detector) {
-    size_t max_size = detector->pending_size < detector->eol_size - 1
-        ? detector->pending_size
-        : detector->eol_size - 1;
+    size_t max_size = detector->pending_size;
+    if (max_size >= detector->eol_size)
+        max_size = detector->eol_size - 1;
 
     for (size_t size = max_size; size > 0; size--)
-        if (memcmp(
-            &detector->pending[detector->pending_size - size],
-            detector->eol,
-            size
-        ) == 0)
-            return size;
+        if (memcmp(&detector->pending[detector->pending_size - size], detector->eol, size) == 0) return size;
 
     return 0;
 }
