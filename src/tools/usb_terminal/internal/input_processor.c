@@ -87,24 +87,28 @@ static void process_csi_byte(input_processor_t * processor, uint8_t data) {
         return;
     }
 
-    if (data >= '0' && data <= '9') {
+    if (data >= TERMINAL_CSI_PARAMETER_DIGIT_MIN &&
+        data <= TERMINAL_CSI_PARAMETER_DIGIT_MAX) {
         processor->parameter_present = true;
-        if (processor->parameter > 99) {
+        if (processor->parameter > TERMINAL_CSI_PARAMETER_MAX_BEFORE_DIGIT) {
             processor->parameter_invalid = true;
             return;
         }
 
-        processor->parameter = processor->parameter * 10 + data - '0';
-        if (processor->parameter > 999) processor->parameter_invalid = true;
+        processor->parameter =
+            processor->parameter * 10 + data - TERMINAL_CSI_PARAMETER_DIGIT_MIN;
+        if (processor->parameter > TERMINAL_CSI_PARAMETER_MAX)
+            processor->parameter_invalid = true;
         return;
     }
 
-    if (data == ';') {
+    if (data == TERMINAL_CSI_PARAMETER_SEPARATOR) {
         processor->parameter_invalid = true;
         return;
     }
 
-    if (data >= 0x40 && data <= 0x7E) {
+    if (data >= TERMINAL_CSI_FINAL_BYTE_MIN &&
+        data <= TERMINAL_CSI_FINAL_BYTE_MAX) {
         report_csi_event(processor, data);
         reset_parser(processor);
         return;
