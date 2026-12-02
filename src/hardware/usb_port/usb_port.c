@@ -4,20 +4,32 @@
 #include <string.h>
 
 #include "app_error.h"
+#include "nrf_drv_clock.h"
 #include "nrf_drv_usbd.h"
 
 #include "app_usbd.h"
 #include "app_usbd_cdc_acm.h"
+#include "app_usbd_serial_num.h"
 
 #include "usb_port.h"
 
-// Interfaces and endpoints are reserved for this CDC ACM instance.
+// Keep the terminal after the logger when both CDC ACM instances are enabled.
+#ifdef ESTC_USB_LOGGER_ENABLED
 #define USB_PORT_COMM_INTERFACE  2
 #define USB_PORT_COMM_EPIN       NRF_DRV_USBD_EPIN3
 
 #define USB_PORT_DATA_INTERFACE  3
 #define USB_PORT_DATA_EPIN       NRF_DRV_USBD_EPIN4
 #define USB_PORT_DATA_EPOUT      NRF_DRV_USBD_EPOUT4
+#else
+// The standalone terminal is the first and only CDC ACM instance.
+#define USB_PORT_COMM_INTERFACE  0
+#define USB_PORT_COMM_EPIN       NRF_DRV_USBD_EPIN1
+
+#define USB_PORT_DATA_INTERFACE  1
+#define USB_PORT_DATA_EPIN       NRF_DRV_USBD_EPIN2
+#define USB_PORT_DATA_EPOUT      NRF_DRV_USBD_EPOUT2
+#endif
 
 #define USB_PORT_RX_BUFFER_SIZE  64
 #define USB_PORT_TX_BUFFER_SIZE  64
@@ -185,6 +197,20 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
     ret_code_t ret;
 
 #ifndef ESTC_USB_LOGGER_ENABLED
+    // Prepare the clock required by the USB stack before initializing it.
+    if (!nrf_drv_clock_init_check()) {
+        ret = nrf_drv_clock_init();
+        if (ret != NRF_SUCCESS) return false;
+    }
+
+    if (!nrf_drv_clock_lfclk_is_running()) {
+        nrf_drv_clock_lfclk_request(NULL);
+        while (!nrf_drv_clock_lfclk_is_running()) {}
+    }
+
+    // Generate the device-specific USB serial number before creating descriptors.
+    app_usbd_serial_num_generate();
+
     // Initialize the USB stack before attaching the CDC ACM class.
     static app_usbd_config_t usbd_config;
     usbd_config.ev_state_proc = usb_state_handler;
@@ -200,10 +226,15 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
     ret = app_usbd_class_append(class_cdc_acm);
     if (ret != NRF_SUCCESS) return false;
 
-#if !ESTC_USB_LOGGER_ENABLED
+#ifndef ESTC_USB_LOGGER_ENABLED
     // Enable USB power events so the stack can react to host connection changes.
     ret = app_usbd_power_events_enable();
     if (ret != NRF_SUCCESS) return false;
+
+    // Process power events until the USB peripheral has actually started.
+    while (!nrf_drv_usbd_is_started()) {
+        while (app_usbd_event_queue_process()) {}
+    }
 #endif
 
     m_initialized = true;
