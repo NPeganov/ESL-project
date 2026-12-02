@@ -49,9 +49,7 @@ void input_processor_process(
         if (processor->state == INPUT_STATE_NORMAL) {
             if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 processor->state = INPUT_STATE_ESCAPE;
-            } else {
-                process_normal_byte(processor, received_byte);
-            }
+            } else process_normal_byte(processor, received_byte);
         } else if (processor->state == INPUT_STATE_ESCAPE) {
             if (received_byte == TERMINAL_CSI_SEQUENCE_START) {
                 processor->state = INPUT_STATE_CSI;
@@ -64,9 +62,7 @@ void input_processor_process(
                 reset_parser(processor);
                 process_normal_byte(processor, received_byte);
             }
-        } else {
-            process_csi_byte(processor, received_byte);
-        }
+        } else process_csi_byte(processor, received_byte);
     }
 }
 
