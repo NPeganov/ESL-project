@@ -33,7 +33,7 @@
 
 #define USB_PORT_RX_BUFFER_SIZE  64
 #define USB_PORT_TX_BUFFER_SIZE  64
-#define USB_PORT_TX_QUEUE_SIZE   64
+#define USB_PORT_TX_QUEUE_SIZE   1024
 
 static uint8_t m_rx_buffer[USB_PORT_RX_BUFFER_SIZE];
 static uint8_t m_tx_buffer[USB_PORT_TX_BUFFER_SIZE];
