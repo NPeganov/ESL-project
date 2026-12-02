@@ -91,22 +91,18 @@ static void process_csi_byte(input_processor_t * processor, uint8_t byte) {
         processor->parameter_present = true;
 
         // Append the received decimal digit to the parameter.
-        uint32_t parameter = (uint32_t)processor->parameter * 10 +
-            byte - '0';
+        uint32_t parameter =
+            (uint32_t)processor->parameter * 10 + byte - '0';
 
         if (parameter > TERMINAL_CSI_PARAMETER_MAX_VALUE) {
             processor->parameter_invalid = true;
-        } else {
-            processor->parameter = parameter;
-        }
+        } else processor->parameter = parameter;
     // Check whether the received character is a CSI final byte.
     } else if (isprint((unsigned char)byte) && TERMINAL_CSI_FINAL_BYTE_RANGE(byte)) {
         report_csi_event(processor, byte);
         reset_parser(processor);
     // Unsupported CSI byte, including ';' (multiple parameters are not supported).
-    } else {
-        processor->parameter_invalid = true;
-    }
+    } else processor->parameter_invalid = true;
 }
 
 // Translate supported CSI final bytes into editor events.
