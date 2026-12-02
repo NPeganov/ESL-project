@@ -10,6 +10,7 @@
 #define TERMINAL_CSI_CURSOR_HOME                'H'
 #define TERMINAL_CSI_CURSOR_END                 'F'
 #define TERMINAL_CSI_ERASE_LINE                 'K'
+#define TERMINAL_CSI_INSERT_PARAMETER           2
 #define TERMINAL_CSI_DELETE_PARAMETER           3
 #define TERMINAL_CSI_DELETE_FINAL_BYTE          '~'
 #define TERMINAL_CSI_PARAMETER_MAX_VALUE        999

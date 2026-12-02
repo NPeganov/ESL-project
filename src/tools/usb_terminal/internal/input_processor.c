@@ -109,32 +109,53 @@ static void process_csi_byte(input_processor_t * processor, uint8_t byte) {
 static void report_csi_event(input_processor_t * processor, uint8_t final_byte) {
     if (processor->parameter_invalid) return;
 
-    if (!processor->parameter_present) {
-        switch (final_byte) {
-            case TERMINAL_CSI_CURSOR_UP:
+    switch (final_byte) {
+        case TERMINAL_CSI_CURSOR_UP:
+            if (!processor->parameter_present)
                 processor->handler(INPUT_PROCESSOR_UP, 0);
-                break;
-            case TERMINAL_CSI_CURSOR_DOWN:
-                processor->handler(INPUT_PROCESSOR_DOWN, 0);
-                break;
-            case TERMINAL_CSI_CURSOR_FORWARD:
-                processor->handler(INPUT_PROCESSOR_RIGHT, 0);
-                break;
-            case TERMINAL_CSI_CURSOR_BACKWARD:
-                processor->handler(INPUT_PROCESSOR_LEFT, 0);
-                break;
-            case TERMINAL_CSI_CURSOR_HOME:
-                processor->handler(INPUT_PROCESSOR_HOME, 0);
-                break;
-            case TERMINAL_CSI_CURSOR_END:
-                processor->handler(INPUT_PROCESSOR_END, 0);
-                break;
-            default:
-                break;
-        }
-        return;
-    }
+            break;
 
-    if (final_byte == TERMINAL_CSI_DELETE_FINAL_BYTE && processor->parameter == TERMINAL_CSI_DELETE_PARAMETER)
-        processor->handler(INPUT_PROCESSOR_DELETE, 0);
+        case TERMINAL_CSI_CURSOR_DOWN:
+            if (!processor->parameter_present)
+                processor->handler(INPUT_PROCESSOR_DOWN, 0);
+            break;
+
+        case TERMINAL_CSI_CURSOR_FORWARD:
+            if (!processor->parameter_present)
+                processor->handler(INPUT_PROCESSOR_RIGHT, 0);
+            break;
+
+        case TERMINAL_CSI_CURSOR_BACKWARD:
+            if (!processor->parameter_present)
+                processor->handler(INPUT_PROCESSOR_LEFT, 0);
+            break;
+
+        case TERMINAL_CSI_CURSOR_HOME:
+            if (!processor->parameter_present)
+                processor->handler(INPUT_PROCESSOR_HOME, 0);
+            break;
+
+        case TERMINAL_CSI_CURSOR_END:
+            if (!processor->parameter_present)
+                processor->handler(INPUT_PROCESSOR_END, 0);
+            break;
+
+        case TERMINAL_CSI_DELETE_FINAL_BYTE:
+            switch (processor->parameter) {
+                case TERMINAL_CSI_INSERT_PARAMETER:
+                    // INSERT is not supported.
+                    break;
+
+                case TERMINAL_CSI_DELETE_PARAMETER:
+                    processor->handler(INPUT_PROCESSOR_DELETE, 0);
+                    break;
+
+                default:
+                    break;
+            }
+            break;
+
+        default:
+            break;
+    }
 }
