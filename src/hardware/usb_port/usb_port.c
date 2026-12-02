@@ -39,7 +39,7 @@ static usb_port_rx_handler_t m_rx_handler;
 // Internal function declarations.
 static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
                               app_usbd_cdc_acm_user_event_t event); // Handle USB CDC ACM events.
-#ifndef ESTC_USB_LOGGER_ENABLED
+#if !ESTC_USB_LOGGER_ENABLED
 static void usb_state_handler(app_usbd_event_type_t event);         // Handle USB stack state events.
 #endif
 static void tx_queue_process(void);                                 // Process the TX queue.
@@ -56,7 +56,7 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,
                             USB_PORT_DATA_EPOUT,
                             APP_USBD_CDC_COMM_PROTOCOL_NONE);
 
-#ifndef ESTC_USB_LOGGER_ENABLED
+#if !ESTC_USB_LOGGER_ENABLED
 static void usb_state_handler(app_usbd_event_type_t event) {
     switch (event) {
         case APP_USBD_EVT_STOPPED:
@@ -182,13 +182,14 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 
     m_rx_handler = rx_handler;
 
-#ifndef ESTC_USB_LOGGER_ENABLED
-    // Initialize the USB stack before attaching the CDC ACM class.
-    static const app_usbd_config_t usbd_config = {
-        .ev_state_proc = usb_state_handler
-    };
+    ret_code_t ret;
 
-    ret_code_t ret = app_usbd_init(&usbd_config);
+#if !ESTC_USB_LOGGER_ENABLED
+    // Initialize the USB stack before attaching the CDC ACM class.
+    static app_usbd_config_t usbd_config;
+    usbd_config.ev_state_proc = usb_state_handler;
+
+    ret = app_usbd_init(&usbd_config);
     if (ret != NRF_SUCCESS) return false;
 #endif
 
@@ -196,10 +197,10 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
     app_usbd_class_inst_t const * class_cdc_acm =
         app_usbd_cdc_acm_class_inst_get(&usb_cdc_acm);
 
-    ret_code_t ret = app_usbd_class_append(class_cdc_acm);
+    ret = app_usbd_class_append(class_cdc_acm);
     if (ret != NRF_SUCCESS) return false;
 
-#ifndef ESTC_USB_LOGGER_ENABLED
+#if !ESTC_USB_LOGGER_ENABLED
     // Enable USB power events so the stack can react to host connection changes.
     ret = app_usbd_power_events_enable();
     if (ret != NRF_SUCCESS) return false;
@@ -211,7 +212,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 
 // Process pending USB events when the logger is not responsible for them.
 void usb_port_process(void) {
-#ifndef ESTC_USB_LOGGER_ENABLED
+#if !ESTC_USB_LOGGER_ENABLED
     while (app_usbd_event_queue_process()) {
     }
 #endif
