@@ -100,7 +100,7 @@ static void process_csi_byte(input_processor_t * processor, uint8_t byte) {
             processor->parameter = parameter;
         }
     // Check whether the received character is a CSI final byte.
-    } else if (isprint((unsigned char)byte) && TERMINAL_CSI_FINAL_BYTE(byte)) {
+    } else if (isprint((unsigned char)byte) && TERMINAL_CSI_FINAL_BYTE_RANGE(byte)) {
         report_csi_event(processor, byte);
         reset_parser(processor);
     // Unsupported CSI byte, including ';' (multiple parameters are not supported).
