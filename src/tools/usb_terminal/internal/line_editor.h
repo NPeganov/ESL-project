@@ -12,34 +12,26 @@ typedef bool (*line_editor_output_handler_t)(
     uint8_t const * data,
     size_t size);
 
-// Initializes the editor and registers its terminal output handler.
+// Initialization.
 bool line_editor_init(line_editor_output_handler_t output_handler);
 
-// Returns the current editable line.
+// Line access.
 char const * line_editor_get_line(void);
-
-// Replaces the current line and places the cursor at its end.
 bool line_editor_set_line(char const * line);
-
-// Clears the current line without changing the terminal display.
 void line_editor_reset(void);
 
-// Inserts a character at the cursor, returning false when the buffer is full.
+// Character editing.
 bool line_editor_insert(uint8_t data);
-
-// Sends pending display updates to the terminal.
-void line_editor_refresh(void);
-
-// Removes the character before the cursor.
 void line_editor_backspace(void);
-
-// Removes the character at the cursor.
 void line_editor_delete(void);
 
-// Moves the cursor without changing the current line.
+// Cursor movement.
 void line_editor_move_left(void);
 void line_editor_move_right(void);
 void line_editor_move_home(void);
 void line_editor_move_end(void);
+
+// Processes pending display updates.
+void line_editor_process(void);
 
 #endif

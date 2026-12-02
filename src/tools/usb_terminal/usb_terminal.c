@@ -39,18 +39,18 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
 // Process USB events and retry any line display update that could not be queued.
 void usb_terminal_process(void) {
     usb_port_process();
-    line_editor_refresh();
+    line_editor_process();
 }
 
 // Parse incoming bytes before passing ordinary data to the EOL detector.
 static void receive(uint8_t const * data, size_t size) {
     input_processor_process(&m_input_processor, data, size);
-    line_editor_refresh();
+    line_editor_process();
 }
 
 // Flush pending text before applying a non-character key event.
 static void process_input_event(input_processor_event_t event, uint8_t data) {
-    if (event != INPUT_PROCESSOR_DATA) line_editor_refresh();
+    if (event != INPUT_PROCESSOR_DATA) line_editor_process();
 
     switch (event) {
         case INPUT_PROCESSOR_DATA:
@@ -112,7 +112,7 @@ static void process_detected_data(
     uint8_t const * data,
     size_t size) {
     if (result == EOL_DETECTOR_EOL) {
-        line_editor_refresh();
+        line_editor_process();
         usb_terminal_write(
             (uint8_t const *)USB_TERMINAL_EOL_CRLF,
             sizeof(USB_TERMINAL_EOL_CRLF) - 1);
@@ -128,14 +128,14 @@ static void process_detected_data(
         if (m_line_error == USB_TERMINAL_LINE_OK && data[i] != '\0') {
             if (!line_editor_insert(data[i])) {
                 m_line_error = USB_TERMINAL_LINE_TOO_LONG;
-                line_editor_refresh();
+                line_editor_process();
                 usb_terminal_write(&data[i], 1);
             }
         } else {
             if (m_line_error == USB_TERMINAL_LINE_OK)
                 m_line_error = USB_TERMINAL_LINE_INVALID;
 
-            line_editor_refresh();
+            line_editor_process();
             usb_terminal_write(&data[i], 1);
         }
     }

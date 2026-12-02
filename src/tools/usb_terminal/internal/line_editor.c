@@ -75,7 +75,7 @@ bool line_editor_insert(uint8_t data) {
 }
 
 // Redraw the line and restore the cursor, retaining failed updates for retry.
-void line_editor_refresh(void) {
+void line_editor_process(void) {
     if (!m_display_update_pending || m_output_handler == NULL) return;
 
     uint8_t output[LINE_EDITOR_BUFFER_SIZE + 16];
