@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-// Initialize the shared app_timer framework.
+// Initialize the app_timer framework after preparing its LFCLK dependency.
 bool timer_service_init(void);
 
 #endif

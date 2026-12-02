@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-// Initialize the shared clock driver and ensure LFCLK is running.
+// Initialize the shared clock driver and keep LFCLK running.
 bool clock_service_init(void);
 
 #endif

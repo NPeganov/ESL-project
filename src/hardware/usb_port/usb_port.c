@@ -46,27 +46,28 @@ static bool m_port_open;
 static bool m_tx_busy;
 static usb_port_rx_handler_t m_rx_handler;
 
-// Internal function declarations.
-static void usb_event_handler(app_usbd_class_inst_t const * p_inst, app_usbd_cdc_acm_user_event_t event); // Handle USB CDC ACM events.
+// USB event and data-transfer helpers.
+static void usb_event_handler(app_usbd_class_inst_t const * p_inst, app_usbd_cdc_acm_user_event_t event);
 #ifndef ESTC_USB_LOGGER_ENABLED
-static void usb_state_handler(app_usbd_event_type_t event);         // Handle USB stack state events.
+static void usb_state_handler(app_usbd_event_type_t event);
 #endif
-static void tx_queue_process(void);                                 // Process the TX queue.
-static void rx_process(void);                                       // Deliver received data to the RX handler.
-static void rx_read_and_process_next(void);                         // Read and process available RX data.
-static void tx_state_reset(void);                                    // Reset the TX queue and state.
+static void tx_queue_process(void);
+static void rx_process(void);
+static void rx_read_and_process_next(void);
+static void tx_state_reset(void);
 
-APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,              // Define the global CDC ACM instance used by this module.
-                            usb_event_handler,             // Handle events reported by the CDC ACM class.
-                            USB_PORT_COMM_INTERFACE,       // Assign the control interface number.
-                            USB_PORT_DATA_INTERFACE,       // Assign the data interface number.
-                            USB_PORT_COMM_EPIN,             // Assign the IN endpoint for control-interface notifications.
-                            USB_PORT_DATA_EPIN,             // Assign the IN endpoint used to send data to the host.
-                            USB_PORT_DATA_EPOUT,            // Assign the OUT endpoint used to receive data from the host.
-                            APP_USBD_CDC_COMM_PROTOCOL_NONE); // No class-specific communication protocol is used.
+// Configure the CDC ACM interfaces and endpoints according to the active USB layout.
+APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,
+                            usb_event_handler,
+                            USB_PORT_COMM_INTERFACE,
+                            USB_PORT_DATA_INTERFACE,
+                            USB_PORT_COMM_EPIN,
+                            USB_PORT_DATA_EPIN,
+                            USB_PORT_DATA_EPOUT,
+                            APP_USBD_CDC_COMM_PROTOCOL_NONE);
 
 #ifndef ESTC_USB_LOGGER_ENABLED
-// Handles USB stack power state changes when the USB port owns the USB stack.
+// Handle USB power events when this module owns the USB stack.
 static void usb_state_handler(app_usbd_event_type_t event) {
     switch (event) {
         case APP_USBD_EVT_STOPPED:
@@ -96,6 +97,7 @@ static void usb_state_handler(app_usbd_event_type_t event) {
 }
 #endif
 
+// Submit the next contiguous queue chunk when the host port is ready.
 static void tx_queue_process(void) {
     if (!m_port_open || m_tx_busy || m_tx_queue_current_size == 0) return;
 
@@ -119,11 +121,13 @@ static void tx_queue_process(void) {
     m_tx_busy = true;
 }
 
+// Deliver the data currently held in the CDC ACM receive buffer.
 static void rx_process(void) {
     size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
     if (size > 0) m_rx_handler(m_rx_buffer, size);
 }
 
+// Keep one asynchronous receive pending, processing data available immediately.
 static void rx_read_and_process_next(void) {
     ret_code_t ret;
 
@@ -139,6 +143,7 @@ static void rx_read_and_process_next(void) {
     }
 }
 
+// Discard queued data and clear the state of any pending transmission.
 static void tx_state_reset(void) {
     m_tx_queue_head_idx = 0;
     m_tx_queue_tail_idx = 0;
@@ -187,7 +192,7 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst, app_usbd_cdc
     }
 }
 
-// Initializes the USB CDC ACM port and the USB stack when the logger is not responsible for it.
+// Initialize the CDC ACM instance; initialize the USB stack only in standalone mode.
 bool usb_port_init(usb_port_rx_handler_t rx_handler) {
     // Reject repeated initialization or a missing RX handler.
     if (m_initialized || rx_handler == NULL) return false;
@@ -233,14 +238,14 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
     return true;
 }
 
-// Process pending USB events when the logger is not responsible for them.
+// Process USB events only when this module owns the USB stack.
 void usb_port_process(void) {
 #ifndef ESTC_USB_LOGGER_ENABLED
     while (app_usbd_event_queue_process());
 #endif
 }
 
-// Queues data for asynchronous transmission.
+// Queue data for asynchronous transmission.
 // Returns true when all bytes are accepted into the queue, not when transmitted.
 bool usb_port_write(uint8_t const * data, size_t size) {
     // Reject writes when the port is unavailable or the queue has insufficient space.

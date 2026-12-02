@@ -9,15 +9,15 @@
 // The data is valid only for the duration of the callback.
 typedef void (*usb_port_rx_handler_t)(uint8_t const * data, size_t size);
 
-// Initializes the USB CDC ACM port and the USB stack when needed.
-// app_usbd event processing must not have started.
+// Initialize the CDC ACM instance and, in standalone mode, the USB stack.
+// Call before app_usbd event processing starts.
 bool usb_port_init(usb_port_rx_handler_t rx_handler);
 
-// Processes pending USB events when the USB logger is not responsible for them.
+// Process pending USB events when this module owns the USB stack.
 void usb_port_process(void);
 
-// Queues the entire data block for transmission to the USB host.
-// Returns true if queued successfully, false otherwise.
+// Queue the entire data block for transmission to the USB host.
+// Returns true if all bytes are queued, false if the port is unavailable or full.
 bool usb_port_write(uint8_t const * data, size_t size);
 
 #endif
