@@ -9,7 +9,7 @@
 #include "tools/usb_terminal/usb_terminal.h"
 
 int main(void) {
-#ifdef ESTC_USB_LOGGER_ENABLED
+#ifdef USB_LOGGER_ENABLED
     usb_logger_init();
 #endif
 
@@ -28,7 +28,7 @@ int main(void) {
     while (true) {
         hsv_picker_process();
         usb_terminal_process();
-#ifdef ESTC_USB_LOGGER_ENABLED
+#ifdef USB_LOGGER_ENABLED
         usb_logger_process();
 #endif
         __WFE();

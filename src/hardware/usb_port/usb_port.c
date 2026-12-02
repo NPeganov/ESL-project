@@ -14,7 +14,7 @@
 #include "usb_port.h"
 
 // Keep the terminal after the logger when both CDC ACM instances are enabled.
-#ifdef ESTC_USB_LOGGER_ENABLED
+#ifdef USB_LOGGER_ENABLED
 #define USB_PORT_COMM_INTERFACE  2
 #define USB_PORT_COMM_EPIN       NRF_DRV_USBD_EPIN3
 
@@ -49,7 +49,7 @@ static usb_port_rx_handler_t m_rx_handler;
 // Internal function declarations.
 static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
                               app_usbd_cdc_acm_user_event_t event); // Handle USB CDC ACM events.
-#ifndef ESTC_USB_LOGGER_ENABLED
+#ifndef USB_LOGGER_ENABLED
 static void usb_state_handler(app_usbd_event_type_t event);          // Handle USB power events in standalone mode.
 #endif
 static void tx_queue_process(void);                                  // Process the TX queue.
@@ -66,7 +66,7 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,                       // Define the glo
                             USB_PORT_DATA_EPOUT,               // Assign the OUT endpoint used to receive data from the host.
                             APP_USBD_CDC_COMM_PROTOCOL_NONE);  // No class-specific communication protocol is used.
 
-#ifndef ESTC_USB_LOGGER_ENABLED
+#ifndef USB_LOGGER_ENABLED
 // Handle USB power events when this module owns the USB stack.
 static void usb_state_handler(app_usbd_event_type_t event) {
     switch (event) {
@@ -201,7 +201,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 
     ret_code_t ret;
 
-#ifndef ESTC_USB_LOGGER_ENABLED
+#ifndef USB_LOGGER_ENABLED
     // Prepare the clock required by the USB stack before initializing it.
     if (!clock_service_init()) return false;
 
@@ -223,7 +223,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
     ret = app_usbd_class_append(class_cdc_acm);
     if (ret != NRF_SUCCESS) return false;
 
-#ifndef ESTC_USB_LOGGER_ENABLED
+#ifndef USB_LOGGER_ENABLED
     // Enable USB power events so the stack can react to host connection changes.
     ret = app_usbd_power_events_enable();
     if (ret != NRF_SUCCESS) return false;
@@ -240,7 +240,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 
 // Process USB events only when this module owns the USB stack.
 void usb_port_process(void) {
-#ifndef ESTC_USB_LOGGER_ENABLED
+#ifndef USB_LOGGER_ENABLED
     while (app_usbd_event_queue_process());
 #endif
 }
