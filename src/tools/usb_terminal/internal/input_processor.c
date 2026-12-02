@@ -85,19 +85,18 @@ static void process_csi_byte(input_processor_t * processor, uint8_t data) {
     // ESC restarts escape-sequence processing: 0x1B.
     if (data == TERMINAL_ESCAPE_CHARACTER) {
         processor->state = INPUT_STATE_ESCAPE;
-    // Parameter digit: '0'..'9' (0x30..0x39).
-    } else if (data >= TERMINAL_CSI_PARAMETER_DIGIT_MIN &&
-               data <= TERMINAL_CSI_PARAMETER_DIGIT_MAX) {
+    // Check whether the received character is a decimal digit.
+    } else if (data >= '0' && data <= '9') {
         processor->parameter_present = true;
 
-        if (processor->parameter > TERMINAL_CSI_PARAMETER_MAX_BEFORE_DIGIT) {
+        // Append the received decimal digit to the parameter.
+        uint32_t parameter = (uint32_t)processor->parameter * 10 +
+            data - '0';
+
+        if (parameter > TERMINAL_CSI_PARAMETER_MAX) {
             processor->parameter_invalid = true;
         } else {
-            processor->parameter =
-                processor->parameter * 10 + data - TERMINAL_CSI_PARAMETER_DIGIT_MIN;
-
-            if (processor->parameter > TERMINAL_CSI_PARAMETER_MAX)
-                processor->parameter_invalid = true;
+            processor->parameter = parameter;
         }
     // Parameter separator: ';' (0x3B).
     } else if (data == TERMINAL_CSI_PARAMETER_SEPARATOR) {
