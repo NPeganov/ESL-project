@@ -57,8 +57,7 @@ void line_editor_reset(void) {
 bool line_editor_insert(uint8_t data) {
     if (m_line_size >= sizeof(m_line) - 1) return false;
 
-    memmove(
-        &m_line[m_cursor_position + 1],
+    memmove(&m_line[m_cursor_position + 1],
         &m_line[m_cursor_position],
         m_line_size - m_cursor_position + 1);
 
