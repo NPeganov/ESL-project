@@ -46,22 +46,29 @@ void input_processor_process(
     for (size_t i = 0; i < size; i++) {
         uint8_t received_byte = data[i];
 
+        // Normal input: e.g. 'a' (0x61).
         if (processor->state == INPUT_STATE_NORMAL) {
+            // ESC starts an escape sequence: 0x1B.
             if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 processor->state = INPUT_STATE_ESCAPE;
+            // Any other byte is ordinary input: e.g. 'a' (0x61).
             } else process_normal_byte(processor, received_byte);
+        // After ESC, '[' (0x5B) starts a CSI sequence.
         } else if (processor->state == INPUT_STATE_ESCAPE) {
             if (received_byte == TERMINAL_CSI_SEQUENCE_START) {
                 processor->state = INPUT_STATE_CSI;
                 processor->parameter = 0;
                 processor->parameter_present = false;
                 processor->parameter_invalid = false;
+            // A second ESC keeps the parser in the escape state: 0x1B.
             } else if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 processor->state = INPUT_STATE_ESCAPE;
+            // Any other byte cancels the escape sequence and is ordinary input: e.g. 'a' (0x61).
             } else {
                 reset_parser(processor);
                 process_normal_byte(processor, received_byte);
             }
+        // CSI processing: e.g. 'D' (0x44) in ESC [ D.
         } else process_csi_byte(processor, received_byte);
     }
 }
@@ -78,8 +85,10 @@ static void process_normal_byte(input_processor_t * processor, uint8_t data) {
 
 // Parse CSI parameters and dispatch only the supported key sequences.
 static void process_csi_byte(input_processor_t * processor, uint8_t data) {
+    // ESC restarts escape-sequence processing: 0x1B.
     if (data == TERMINAL_ESCAPE_CHARACTER) {
         processor->state = INPUT_STATE_ESCAPE;
+    // Parameter digit: '0'..'9' (0x30..0x39).
     } else if (data >= TERMINAL_CSI_PARAMETER_DIGIT_MIN &&
                data <= TERMINAL_CSI_PARAMETER_DIGIT_MAX) {
         processor->parameter_present = true;
@@ -93,12 +102,15 @@ static void process_csi_byte(input_processor_t * processor, uint8_t data) {
             if (processor->parameter > TERMINAL_CSI_PARAMETER_MAX)
                 processor->parameter_invalid = true;
         }
+    // Parameter separator: ';' (0x3B).
     } else if (data == TERMINAL_CSI_PARAMETER_SEPARATOR) {
         processor->parameter_invalid = true;
+    // CSI final byte: e.g. 'A' (0x41) or '~' (0x7E).
     } else if (data >= TERMINAL_CSI_FINAL_BYTE_MIN &&
                data <= TERMINAL_CSI_FINAL_BYTE_MAX) {
         report_csi_event(processor, data);
         reset_parser(processor);
+    // Unsupported intermediate byte: e.g. 0x20.
     } else {
         // Ignore unsupported intermediate bytes until the sequence is complete.
         processor->parameter_invalid = true;
