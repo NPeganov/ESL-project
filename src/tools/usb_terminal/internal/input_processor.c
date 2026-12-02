@@ -12,7 +12,7 @@ typedef enum {
 } input_state_t;
 
 // Internal function declarations.
-static void process_normal_byte(input_processor_t * processor, uint8_t data);
+static void process_non_esc_byte(input_processor_t * processor, uint8_t data);
 static void process_csi_byte(input_processor_t * processor, uint8_t data);
 static void report_csi_event(input_processor_t * processor, uint8_t final_byte);
 
@@ -52,7 +52,7 @@ void input_processor_process(
             if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 processor->state = INPUT_STATE_ESCAPE;
             // Any other byte is ordinary input: e.g. 'a' (0x61).
-            } else process_normal_byte(processor, received_byte);
+            } else process_non_esc_byte(processor, received_byte);
         // After ESC, '[' (0x5B) starts a CSI sequence.
         } else if (processor->state == INPUT_STATE_ESCAPE) {
             if (received_byte == TERMINAL_CSI_SEQUENCE_START) {
@@ -66,15 +66,15 @@ void input_processor_process(
             // Any other byte cancels the escape sequence and is ordinary input: e.g. 'a' (0x61).
             } else {
                 reset_parser(processor);
-                process_normal_byte(processor, received_byte);
+                process_non_esc_byte(processor, received_byte);
             }
         // CSI processing: e.g. 'D' (0x44) in ESC [ D.
         } else process_csi_byte(processor, received_byte);
     }
 }
 
-// Report ordinary bytes and the two supported backspace encodings.
-static void process_normal_byte(input_processor_t * processor, uint8_t data) {
+// Process bytes that are not part of an ESC sequence.
+static void process_non_esc_byte(input_processor_t * processor, uint8_t data) {
     if (data == TERMINAL_BS_CHARACTER || data == TERMINAL_DEL_CHARACTER) {
         processor->handler(INPUT_PROCESSOR_BACKSPACE, 0);
         return;
