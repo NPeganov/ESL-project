@@ -6,8 +6,6 @@
 #include "line_editor.h"
 #include "terminal_escape.h"
 
-#define CSI_ERASE_LINE 'K'
-
 static char m_line[USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_line_size;
 static size_t m_cursor_position;
@@ -85,7 +83,7 @@ void line_editor_process(void) {
     output_size += m_line_size;
     output[output_size++] = TERMINAL_ESCAPE_CHARACTER;
     output[output_size++] = TERMINAL_CSI_SEQUENCE_START;
-    output[output_size++] = CSI_ERASE_LINE;
+    output[output_size++] = TERMINAL_CSI_ERASE_LINE;
 
     // Restore the cursor from the line end to its logical position.
     uint8_t cursor_move[8];
