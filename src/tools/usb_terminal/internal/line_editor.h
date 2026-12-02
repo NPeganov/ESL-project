@@ -7,7 +7,7 @@
 
 #define LINE_EDITOR_BUFFER_SIZE 512
 
-// Sends a complete display update to the terminal.
+// Writes data to the terminal.
 typedef bool (*line_editor_output_handler_t)(
     uint8_t const * data,
     size_t size);
@@ -27,7 +27,7 @@ void line_editor_reset(void);
 // Inserts a character at the cursor, returning false when the buffer is full.
 bool line_editor_insert(uint8_t data);
 
-// Flushes pending line changes to the terminal.
+// Sends pending display updates to the terminal.
 void line_editor_refresh(void);
 
 // Removes the character before the cursor.

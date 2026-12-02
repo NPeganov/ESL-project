@@ -36,9 +36,10 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
     return usb_port_init(receive);
 }
 
-// Process pending USB events through the underlying USB port.
+// Process USB events and retry any line display update that could not be queued.
 void usb_terminal_process(void) {
     usb_port_process();
+    line_editor_refresh();
 }
 
 // Parse incoming bytes before passing ordinary data to the EOL detector.

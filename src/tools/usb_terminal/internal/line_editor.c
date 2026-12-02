@@ -8,7 +8,7 @@
 static char m_line[LINE_EDITOR_BUFFER_SIZE];
 static size_t m_line_size;
 static size_t m_cursor_position;
-static bool m_line_changed;
+static bool m_display_update_pending;
 static line_editor_output_handler_t m_output_handler;
 
 // Internal function declarations.
@@ -17,7 +17,7 @@ static void append_cursor_move(
     size_t * output_size,
     size_t count,
     uint8_t direction);
-static void move_cursor(size_t count, uint8_t direction);
+static void send_cursor_move(size_t count, uint8_t direction);
 
 // Initializes the editor and registers its terminal output handler.
 bool line_editor_init(line_editor_output_handler_t output_handler) {
@@ -44,8 +44,7 @@ bool line_editor_set_line(char const * line) {
     memcpy(m_line, line, line_size + 1);
     m_line_size = line_size;
     m_cursor_position = line_size;
-    m_line_changed = true;
-    line_editor_refresh();
+    m_display_update_pending = true;
 
     return true;
 }
@@ -55,7 +54,7 @@ void line_editor_reset(void) {
     m_line[0] = '\0';
     m_line_size = 0;
     m_cursor_position = 0;
-    m_line_changed = false;
+    m_display_update_pending = false;
 }
 
 // Insert a character at the cursor, preserving the text to its right.
@@ -70,14 +69,14 @@ bool line_editor_insert(uint8_t data) {
     m_line[m_cursor_position] = (char)data;
     m_line_size++;
     m_cursor_position++;
-    m_line_changed = true;
+    m_display_update_pending = true;
 
     return true;
 }
 
-// Redraw the single-line input and restore the logical cursor position.
+// Redraw the line and restore the cursor, retaining failed updates for retry.
 void line_editor_refresh(void) {
-    if (!m_line_changed || m_output_handler == NULL) return;
+    if (!m_display_update_pending || m_output_handler == NULL) return;
 
     uint8_t output[LINE_EDITOR_BUFFER_SIZE + 16];
     size_t output_size = 0;
@@ -97,8 +96,7 @@ void line_editor_refresh(void) {
         m_line_size - m_cursor_position,
         'D');
 
-    m_output_handler(output, output_size);
-    m_line_changed = false;
+    m_display_update_pending = !m_output_handler(output, output_size);
 }
 
 // Remove the character before the cursor.
@@ -112,8 +110,7 @@ void line_editor_backspace(void) {
 
     m_line_size--;
     m_cursor_position--;
-    m_line_changed = true;
-    line_editor_refresh();
+    m_display_update_pending = true;
 }
 
 // Remove the character at the cursor.
@@ -126,8 +123,7 @@ void line_editor_delete(void) {
         m_line_size - m_cursor_position);
 
     m_line_size--;
-    m_line_changed = true;
-    line_editor_refresh();
+    m_display_update_pending = true;
 }
 
 // Move one character to the left.
@@ -135,7 +131,7 @@ void line_editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
     m_cursor_position--;
-    move_cursor(1, 'D');
+    send_cursor_move(1, 'D');
 }
 
 // Move one character to the right.
@@ -143,7 +139,7 @@ void line_editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
     m_cursor_position++;
-    move_cursor(1, 'C');
+    send_cursor_move(1, 'C');
 }
 
 // Move to the beginning of the line.
@@ -152,7 +148,7 @@ void line_editor_move_home(void) {
 
     size_t distance = m_cursor_position;
     m_cursor_position = 0;
-    move_cursor(distance, 'D');
+    send_cursor_move(distance, 'D');
 }
 
 // Move to the end of the line.
@@ -161,7 +157,7 @@ void line_editor_move_end(void) {
 
     size_t distance = m_line_size - m_cursor_position;
     m_cursor_position = m_line_size;
-    move_cursor(distance, 'C');
+    send_cursor_move(distance, 'C');
 }
 
 // Append a relative cursor movement as a compact ANSI CSI sequence.
@@ -190,11 +186,14 @@ static void append_cursor_move(
     output[(*output_size)++] = direction;
 }
 
-// Send a relative cursor movement as a separate terminal update.
-static void move_cursor(size_t count, uint8_t direction) {
+// Send a relative cursor movement unless a full redraw is still pending.
+static void send_cursor_move(size_t count, uint8_t direction) {
+    if (m_display_update_pending) return;
+
     uint8_t output[8];
     size_t output_size = 0;
 
     append_cursor_move(output, &output_size, count, direction);
-    if (output_size > 0) m_output_handler(output, output_size);
+    if (output_size > 0 && !m_output_handler(output, output_size))
+        m_display_update_pending = true;
 }
