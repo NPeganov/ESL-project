@@ -230,7 +230,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 
     // Process power events until the USB peripheral has actually started.
     while (!nrf_drv_usbd_is_started()) {
-        while (app_usbd_event_queue_process()) {}
+        while (app_usbd_event_queue_process());
     }
 #endif
 

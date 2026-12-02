@@ -20,7 +20,7 @@ bool clock_service_init(void) {
     nrf_drv_clock_lfclk_request(NULL);
 
     // Peripheral initialization may continue only after LFCLK is available.
-    while (!nrf_drv_clock_lfclk_is_running()) {}
+    while (!nrf_drv_clock_lfclk_is_running());
 
     m_initialized = true;
 
