@@ -46,25 +46,25 @@ static bool m_port_open;
 static bool m_tx_busy;
 static usb_port_rx_handler_t m_rx_handler;
 
-// USB event and data-transfer helpers.
-static void usb_event_handler(app_usbd_class_inst_t const * p_inst, app_usbd_cdc_acm_user_event_t event);
+// Internal function declarations.
+static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
+                              app_usbd_cdc_acm_user_event_t event); // Handle USB CDC ACM events.
 #ifndef ESTC_USB_LOGGER_ENABLED
-static void usb_state_handler(app_usbd_event_type_t event);
+static void usb_state_handler(app_usbd_event_type_t event);          // Handle USB power events in standalone mode.
 #endif
-static void tx_queue_process(void);
-static void rx_process(void);
-static void rx_read_and_process_next(void);
-static void tx_state_reset(void);
+static void tx_queue_process(void);                                  // Process the TX queue.
+static void rx_process(void);                                        // Deliver received data to the RX handler.
+static void rx_read_and_process_next(void);                          // Read and process available RX data.
+static void tx_state_reset(void);                                    // Reset the TX queue and state.
 
-// Configure the CDC ACM interfaces and endpoints according to the active USB layout.
-APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,
-                            usb_event_handler,
-                            USB_PORT_COMM_INTERFACE,
-                            USB_PORT_DATA_INTERFACE,
-                            USB_PORT_COMM_EPIN,
-                            USB_PORT_DATA_EPIN,
-                            USB_PORT_DATA_EPOUT,
-                            APP_USBD_CDC_COMM_PROTOCOL_NONE);
+APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,                       // Define the global CDC ACM instance used by this module.
+                            usb_event_handler,                // Handle events reported by the CDC ACM class.
+                            USB_PORT_COMM_INTERFACE,           // Assign the control interface number.
+                            USB_PORT_DATA_INTERFACE,           // Assign the data interface number.
+                            USB_PORT_COMM_EPIN,                // Assign the IN endpoint for control-interface notifications.
+                            USB_PORT_DATA_EPIN,                // Assign the IN endpoint used to send data to the host.
+                            USB_PORT_DATA_EPOUT,               // Assign the OUT endpoint used to receive data from the host.
+                            APP_USBD_CDC_COMM_PROTOCOL_NONE);  // No class-specific communication protocol is used.
 
 #ifndef ESTC_USB_LOGGER_ENABLED
 // Handle USB power events when this module owns the USB stack.
