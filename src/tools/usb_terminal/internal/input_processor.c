@@ -37,10 +37,7 @@ bool input_processor_init(
 }
 
 // Process raw input while retaining incomplete escape sequences between calls.
-void input_processor_process(
-    input_processor_t * processor,
-    uint8_t const * data,
-    size_t size) {
+void input_processor_process(input_processor_t * processor, uint8_t const * data, size_t size) {
     if (processor == NULL || processor->handler == NULL || data == NULL) return;
 
     for (size_t i = 0; i < size; i++) {
