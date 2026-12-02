@@ -6,6 +6,7 @@
 #include "hsv_picker/hsv_picker.h"
 #include "hsv_picker_cli/hsv_picker_cli.h"
 #include "tools/usb_logger/usb_logger.h"
+#include "tools/usb_terminal/usb_terminal.h"
 
 int main(void) {
     usb_logger_init();
@@ -21,9 +22,10 @@ int main(void) {
     // Enable user interaction.
     hsv_picker_start();
 
-    // Process deferred flash writes and log messages, then sleep until an event.
+    // Process deferred flash writes, terminal input, and log messages, then sleep until an event.
     while (true) {
         hsv_picker_process();
+        usb_terminal_process();
         usb_logger_process();
         __WFE();
     }

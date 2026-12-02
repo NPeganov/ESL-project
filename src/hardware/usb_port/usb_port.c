@@ -54,22 +54,27 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,              // Define the global CDC A
                             APP_USBD_CDC_COMM_PROTOCOL_NONE); // No class-specific communication protocol is used.
 
 #ifndef ESTC_USB_LOGGER_ENABLED
+// Handles USB stack power state changes when the USB port owns the USB stack.
 static void usb_state_handler(app_usbd_event_type_t event) {
     switch (event) {
         case APP_USBD_EVT_STOPPED:
+            // Disable the USB peripheral after the stack has stopped.
             app_usbd_disable();
             break;
 
         case APP_USBD_EVT_POWER_DETECTED:
+            // Enable the USB peripheral when VBUS power is detected.
             if (!nrf_drv_usbd_is_enabled())
                 app_usbd_enable();
             break;
 
         case APP_USBD_EVT_POWER_REMOVED:
+            // Stop the USB stack when VBUS power is removed.
             app_usbd_stop();
             break;
 
         case APP_USBD_EVT_POWER_READY:
+            // Start the USB stack after power is ready.
             app_usbd_start();
             break;
 
@@ -114,8 +119,7 @@ static void rx_read_and_process_next(void) {
         ret = app_usbd_cdc_acm_read_any(
             &usb_cdc_acm,
             m_rx_buffer,
-            sizeof(m_rx_buffer)
-        );
+            sizeof(m_rx_buffer));
 
         if (ret == NRF_SUCCESS) rx_process();  // Deliver the received data to the registered handler.
         if (ret == NRF_ERROR_IO_PENDING) return;  // The asynchronous receive has started; wait for RX_DONE.
@@ -180,7 +184,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 
     ret_code_t ret;
 
-#if !ESTC_USB_LOGGER_ENABLED
+#ifndef ESTC_USB_LOGGER_ENABLED
     // Initialize the USB stack before attaching the CDC ACM class.
     static app_usbd_config_t usbd_config;
     usbd_config.ev_state_proc = usb_state_handler;
@@ -208,9 +212,8 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 
 // Process pending USB events when the logger is not responsible for them.
 void usb_port_process(void) {
-#if !ESTC_USB_LOGGER_ENABLED
-    while (app_usbd_event_queue_process()) {
-    }
+#ifndef ESTC_USB_LOGGER_ENABLED
+    while (app_usbd_event_queue_process());
 #endif
 }
 
