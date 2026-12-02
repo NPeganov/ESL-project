@@ -149,6 +149,6 @@ static void report_csi_event(input_processor_t * processor, uint8_t final_byte) 
         return;
     }
 
-    if (final_byte == TERMINAL_CSI_PARAMETER_END && processor->parameter == TERMINAL_CSI_DELETE_PARAMETER)
+    if (final_byte == TERMINAL_CSI_DELETE_FINAL_BYTE && processor->parameter == TERMINAL_CSI_DELETE_PARAMETER)
         processor->handler(INPUT_PROCESSOR_DELETE, 0);
 }
