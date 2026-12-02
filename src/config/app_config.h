@@ -1,6 +1,8 @@
 #ifndef _APP_CONFIG_H_
 #define _APP_CONFIG_H_
 
+#define ESTC_USB_LOGGER_ENABLED 1
+
 #define NRF_LOG_ENABLED 1
 #define NRF_LOG_DEFAULT_LEVEL 3
 #define NRF_LOG_DEFERRED 1
