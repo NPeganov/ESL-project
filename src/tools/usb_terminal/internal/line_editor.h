@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINE_EDITOR_BUFFER_SIZE 512
+#define USB_TERMINAL_LINE_BUFFER_SIZE 512
 
 // Writes data to the terminal.
 typedef bool (*line_editor_output_handler_t)(

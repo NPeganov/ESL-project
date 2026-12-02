@@ -3,12 +3,13 @@
 #include <string.h>
 
 #include "command_history.h"
+#include "line_editor.h"
 
-static char m_commands[COMMAND_HISTORY_MAX_COMMANDS][COMMAND_HISTORY_LINE_SIZE];
+static char m_commands[COMMAND_HISTORY_MAX_COMMANDS][USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_oldest_command_idx;
 static size_t m_command_count;
 static size_t m_navigation_position;
-static char m_saved_line[COMMAND_HISTORY_LINE_SIZE];
+static char m_saved_line[USB_TERMINAL_LINE_BUFFER_SIZE];
 static bool m_navigation_active;
 
 // Internal function declarations.
@@ -26,7 +27,7 @@ void command_history_add(char const * command) {
     if (command == NULL) return;
 
     size_t command_size = strlen(command);
-    if (command_size == 0 || command_size >= COMMAND_HISTORY_LINE_SIZE) return;
+    if (command_size == 0 || command_size >= USB_TERMINAL_LINE_BUFFER_SIZE) return;
 
     // A new command ends any navigation session, even when it is a duplicate.
     command_history_reset_navigation();
@@ -59,7 +60,7 @@ char const * command_history_previous(char const * current_line) {
     // Save the current line only when starting a new navigation session.
     if (!m_navigation_active) {
         size_t current_line_size = strlen(current_line);
-        if (current_line_size >= COMMAND_HISTORY_LINE_SIZE) return NULL;
+        if (current_line_size >= USB_TERMINAL_LINE_BUFFER_SIZE) return NULL;
 
         memcpy(m_saved_line, current_line, current_line_size + 1);
         m_navigation_position = 0;

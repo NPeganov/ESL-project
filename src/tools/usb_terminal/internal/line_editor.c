@@ -5,7 +5,7 @@
 
 #include "line_editor.h"
 
-static char m_line[LINE_EDITOR_BUFFER_SIZE];
+static char m_line[USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_line_size;
 static size_t m_cursor_position;
 static bool m_display_update_pending;
@@ -78,7 +78,7 @@ bool line_editor_insert(uint8_t data) {
 void line_editor_process(void) {
     if (!m_display_update_pending || m_output_handler == NULL) return;
 
-    uint8_t output[LINE_EDITOR_BUFFER_SIZE + 16];
+    uint8_t output[USB_TERMINAL_LINE_BUFFER_SIZE + 16];
     size_t output_size = 0;
 
     // Return to the line start, redraw its contents, and clear any stale suffix.

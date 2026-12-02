@@ -2,7 +2,6 @@
 #define _COMMAND_HISTORY_H_
 
 #define COMMAND_HISTORY_MAX_COMMANDS 10
-#define COMMAND_HISTORY_LINE_SIZE 512
 
 // Initializes the command history and clears all stored commands.
 void command_history_init(void);
