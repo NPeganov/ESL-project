@@ -75,7 +75,7 @@ void input_processor_process(
 
 // Report ordinary bytes and the two supported backspace encodings.
 static void process_normal_byte(input_processor_t * processor, uint8_t data) {
-    if (data == TERMINAL_BACKSPACE_CHARACTER || data == TERMINAL_DEL_CHARACTER) {
+    if (data == TERMINAL_BS_CHARACTER || data == TERMINAL_DEL_CHARACTER) {
         processor->handler(INPUT_PROCESSOR_BACKSPACE, 0);
         return;
     }
