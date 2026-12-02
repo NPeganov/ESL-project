@@ -14,7 +14,7 @@
 static usb_terminal_line_result_t m_line_error;
 static usb_terminal_line_handler_t m_line_handler;
 static eol_detector_t m_eol_detector;
-static control_decoder_t m_input_processor;
+static control_decoder_t m_control_decoder;
 
 // Internal function declarations.
 static void receive(uint8_t const * data, size_t size);
@@ -26,7 +26,7 @@ static void complete_line(void);
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
     if (!eol_detector_init(&m_eol_detector, line_ending, process_detected_data)) return false;
-    if (!control_decoder_init(&m_input_processor, process_input_event)) return false;
+    if (!control_decoder_init(&m_control_decoder, process_input_event)) return false;
     if (!line_editor_init(usb_terminal_write)) return false;
 
     command_history_init();
@@ -44,7 +44,7 @@ void usb_terminal_process(void) {
 
 // Parse incoming bytes before passing ordinary data to the EOL detector.
 static void receive(uint8_t const * data, size_t size) {
-    control_decoder_process(&m_input_processor, data, size);
+    control_decoder_process(&m_control_decoder, data, size);
     line_editor_process();
 }
 

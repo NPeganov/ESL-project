@@ -32,12 +32,12 @@ typedef struct {
 
 // Initializes the control decoder and registers its event handler.
 bool control_decoder_init(
-    control_decoder_t * processor,
+    control_decoder_t * decoder,
     control_decoder_handler_t handler);
 
 // Processes raw input bytes, preserving escape-sequence state between calls.
 void control_decoder_process(
-    control_decoder_t * processor,
+    control_decoder_t * decoder,
     uint8_t const * data,
     size_t size);
 
