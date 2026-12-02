@@ -3,6 +3,14 @@
 #include <stdint.h>
 
 #include "input_processor.h"
+#include "terminal_escape.h"
+
+#define CSI_CURSOR_UP        'A'
+#define CSI_CURSOR_DOWN      'B'
+#define CSI_CURSOR_HOME      'H'
+#define CSI_CURSOR_END       'F'
+#define CSI_DELETE_PARAMETER 3
+#define CSI_PARAMETER_END    '~'
 
 typedef enum {
     INPUT_STATE_NORMAL,
@@ -46,7 +54,7 @@ void input_processor_process(
         uint8_t received_byte = data[i];
 
         if (processor->state == INPUT_STATE_NORMAL) {
-            if (received_byte == 0x1B) {
+            if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 processor->state = INPUT_STATE_ESCAPE;
                 continue;
             }
@@ -56,12 +64,12 @@ void input_processor_process(
         }
 
         if (processor->state == INPUT_STATE_ESCAPE) {
-            if (received_byte == '[') {
+            if (received_byte == TERMINAL_CSI_SEQUENCE_START) {
                 processor->state = INPUT_STATE_CSI;
                 processor->parameter = 0;
                 processor->parameter_present = false;
                 processor->parameter_invalid = false;
-            } else if (received_byte == 0x1B) {
+            } else if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 processor->state = INPUT_STATE_ESCAPE;
             } else {
                 reset_parser(processor);
@@ -86,7 +94,7 @@ static void process_normal_byte(input_processor_t * processor, uint8_t data) {
 
 // Parse CSI parameters and dispatch only the supported key sequences.
 static void process_csi_byte(input_processor_t * processor, uint8_t data) {
-    if (data == 0x1B) {
+    if (data == TERMINAL_ESCAPE_CHARACTER) {
         processor->state = INPUT_STATE_ESCAPE;
         return;
     }
@@ -124,22 +132,22 @@ static void report_csi_event(input_processor_t * processor, uint8_t final_byte) 
 
     if (!processor->parameter_present) {
         switch (final_byte) {
-            case 'A':
+            case CSI_CURSOR_UP:
                 processor->handler(INPUT_PROCESSOR_UP, 0);
                 break;
-            case 'B':
+            case CSI_CURSOR_DOWN:
                 processor->handler(INPUT_PROCESSOR_DOWN, 0);
                 break;
-            case 'C':
+            case TERMINAL_CSI_CURSOR_FORWARD:
                 processor->handler(INPUT_PROCESSOR_RIGHT, 0);
                 break;
-            case 'D':
+            case TERMINAL_CSI_CURSOR_BACKWARD:
                 processor->handler(INPUT_PROCESSOR_LEFT, 0);
                 break;
-            case 'H':
+            case CSI_CURSOR_HOME:
                 processor->handler(INPUT_PROCESSOR_HOME, 0);
                 break;
-            case 'F':
+            case CSI_CURSOR_END:
                 processor->handler(INPUT_PROCESSOR_END, 0);
                 break;
             default:
@@ -148,6 +156,6 @@ static void report_csi_event(input_processor_t * processor, uint8_t final_byte) 
         return;
     }
 
-    if (final_byte == '~' && processor->parameter == 3)
+    if (final_byte == CSI_PARAMETER_END && processor->parameter == CSI_DELETE_PARAMETER)
         processor->handler(INPUT_PROCESSOR_DELETE, 0);
 }

@@ -4,6 +4,9 @@
 #include <string.h>
 
 #include "line_editor.h"
+#include "terminal_escape.h"
+
+#define CSI_ERASE_LINE 'K'
 
 static char m_line[USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_line_size;
@@ -80,16 +83,16 @@ void line_editor_process(void) {
     output[output_size++] = '\r';
     memcpy(&output[output_size], m_line, m_line_size);
     output_size += m_line_size;
-    output[output_size++] = 0x1B;
-    output[output_size++] = '[';
-    output[output_size++] = 'K';
+    output[output_size++] = TERMINAL_ESCAPE_CHARACTER;
+    output[output_size++] = TERMINAL_CSI_SEQUENCE_START;
+    output[output_size++] = CSI_ERASE_LINE;
 
     // Restore the cursor from the line end to its logical position.
     uint8_t cursor_move[8];
     size_t cursor_move_size = create_cursor_move_sequence(
         cursor_move,
         m_line_size - m_cursor_position,
-        'D');
+        TERMINAL_CSI_CURSOR_BACKWARD);
     memcpy(&output[output_size], cursor_move, cursor_move_size);
     output_size += cursor_move_size;
 
@@ -126,7 +129,7 @@ void line_editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
     m_cursor_position--;
-    send_cursor_move(1, 'D');
+    send_cursor_move(1, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
 // Move one character to the right.
@@ -134,7 +137,7 @@ void line_editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
     m_cursor_position++;
-    send_cursor_move(1, 'C');
+    send_cursor_move(1, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
 // Move to the beginning of the line.
@@ -143,7 +146,7 @@ void line_editor_move_home(void) {
 
     size_t distance = m_cursor_position;
     m_cursor_position = 0;
-    send_cursor_move(distance, 'D');
+    send_cursor_move(distance, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
 // Move to the end of the line.
@@ -152,7 +155,7 @@ void line_editor_move_end(void) {
 
     size_t distance = m_line_size - m_cursor_position;
     m_cursor_position = m_line_size;
-    send_cursor_move(distance, 'C');
+    send_cursor_move(distance, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
 // Create an ANSI CSI sequence for relative cursor movement.
@@ -161,8 +164,8 @@ static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_
 
     size_t output_size = 0;
 
-    output[output_size++] = 0x1B;
-    output[output_size++] = '[';
+    output[output_size++] = TERMINAL_ESCAPE_CHARACTER;
+    output[output_size++] = TERMINAL_CSI_SEQUENCE_START;
 
     if (count >= 100)
         output[output_size++] = (uint8_t)('0' + count / 100);
