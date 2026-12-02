@@ -12,7 +12,7 @@
 #define TERMINAL_CSI_ERASE_LINE                 'K'
 #define TERMINAL_CSI_DELETE_PARAMETER           3
 #define TERMINAL_CSI_DELETE_FINAL_BYTE          '~'
-#define TERMINAL_CSI_PARAMETER_MAX              999
+#define TERMINAL_CSI_PARAMETER_MAX_VALUE        999
 #define TERMINAL_CSI_FINAL_BYTE_MIN             0x40
 #define TERMINAL_CSI_FINAL_BYTE_MAX             0x7E
 #define TERMINAL_CSI_PARAMETER_SEPARATOR        ';'
