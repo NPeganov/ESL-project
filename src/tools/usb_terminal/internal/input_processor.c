@@ -5,13 +5,6 @@
 #include "input_processor.h"
 #include "terminal_escape.h"
 
-#define CSI_CURSOR_UP        'A'
-#define CSI_CURSOR_DOWN      'B'
-#define CSI_CURSOR_HOME      'H'
-#define CSI_CURSOR_END       'F'
-#define CSI_DELETE_PARAMETER 3
-#define CSI_PARAMETER_END    '~'
-
 typedef enum {
     INPUT_STATE_NORMAL,
     INPUT_STATE_ESCAPE,
@@ -132,10 +125,10 @@ static void report_csi_event(input_processor_t * processor, uint8_t final_byte) 
 
     if (!processor->parameter_present) {
         switch (final_byte) {
-            case CSI_CURSOR_UP:
+            case TERMINAL_CSI_CURSOR_UP:
                 processor->handler(INPUT_PROCESSOR_UP, 0);
                 break;
-            case CSI_CURSOR_DOWN:
+            case TERMINAL_CSI_CURSOR_DOWN:
                 processor->handler(INPUT_PROCESSOR_DOWN, 0);
                 break;
             case TERMINAL_CSI_CURSOR_FORWARD:
@@ -144,10 +137,10 @@ static void report_csi_event(input_processor_t * processor, uint8_t final_byte) 
             case TERMINAL_CSI_CURSOR_BACKWARD:
                 processor->handler(INPUT_PROCESSOR_LEFT, 0);
                 break;
-            case CSI_CURSOR_HOME:
+            case TERMINAL_CSI_CURSOR_HOME:
                 processor->handler(INPUT_PROCESSOR_HOME, 0);
                 break;
-            case CSI_CURSOR_END:
+            case TERMINAL_CSI_CURSOR_END:
                 processor->handler(INPUT_PROCESSOR_END, 0);
                 break;
             default:
@@ -156,6 +149,6 @@ static void report_csi_event(input_processor_t * processor, uint8_t final_byte) 
         return;
     }
 
-    if (final_byte == CSI_PARAMETER_END && processor->parameter == CSI_DELETE_PARAMETER)
+    if (final_byte == TERMINAL_CSI_PARAMETER_END && processor->parameter == TERMINAL_CSI_DELETE_PARAMETER)
         processor->handler(INPUT_PROCESSOR_DELETE, 0);
 }
