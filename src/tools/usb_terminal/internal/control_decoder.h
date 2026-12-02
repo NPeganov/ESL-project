@@ -36,7 +36,7 @@ bool control_decoder_init(
     control_decoder_handler_t handler);
 
 // Processes raw input bytes, preserving escape-sequence state between calls.
-void control_decoder_process(
+void control_decoder_parse(
     control_decoder_t * decoder,
     uint8_t const * data,
     size_t size);

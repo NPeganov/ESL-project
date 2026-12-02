@@ -37,8 +37,8 @@ bool control_decoder_init(
     return true;
 }
 
-// Process raw input while retaining incomplete escape sequences between calls.
-void control_decoder_process(control_decoder_t * decoder, uint8_t const * data, size_t size) {
+// Parse raw input while retaining incomplete escape sequences between calls.
+void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, size_t size) {
     if (decoder == NULL || decoder->handler == NULL || data == NULL) return;
 
     for (size_t i = 0; i < size; i++) {

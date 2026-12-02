@@ -44,7 +44,7 @@ void usb_terminal_process(void) {
 
 // Parse incoming bytes before passing ordinary data to the EOL detector.
 static void receive(uint8_t const * data, size_t size) {
-    control_decoder_process(&m_control_decoder, data, size);
+    control_decoder_parse(&m_control_decoder, data, size);
     line_editor_process();
 }
 
