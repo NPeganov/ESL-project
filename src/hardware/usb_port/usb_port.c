@@ -9,8 +9,6 @@
 #include "app_usbd.h"
 #include "app_usbd_cdc_acm.h"
 
-#include "config/app_config.h"
-
 #include "usb_port.h"
 
 // Interfaces and endpoints are reserved for this CDC ACM instance.
@@ -37,9 +35,8 @@ static bool m_tx_busy;
 static usb_port_rx_handler_t m_rx_handler;
 
 // Internal function declarations.
-static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
-                              app_usbd_cdc_acm_user_event_t event); // Handle USB CDC ACM events.
-#if !ESTC_USB_LOGGER_ENABLED
+static void usb_event_handler(app_usbd_class_inst_t const * p_inst, app_usbd_cdc_acm_user_event_t event); // Handle USB CDC ACM events.
+#ifndef ESTC_USB_LOGGER_ENABLED
 static void usb_state_handler(app_usbd_event_type_t event);         // Handle USB stack state events.
 #endif
 static void tx_queue_process(void);                                 // Process the TX queue.
@@ -47,16 +44,16 @@ static void rx_process(void);                                       // Deliver r
 static void rx_read_and_process_next(void);                         // Read and process available RX data.
 static void tx_state_reset(void);                                    // Reset the TX queue and state.
 
-APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,
-                            usb_event_handler,
-                            USB_PORT_COMM_INTERFACE,
-                            USB_PORT_DATA_INTERFACE,
-                            USB_PORT_COMM_EPIN,
-                            USB_PORT_DATA_EPIN,
-                            USB_PORT_DATA_EPOUT,
-                            APP_USBD_CDC_COMM_PROTOCOL_NONE);
+APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm,              // Define the global CDC ACM instance used by this module.
+                            usb_event_handler,             // Handle events reported by the CDC ACM class.
+                            USB_PORT_COMM_INTERFACE,       // Assign the control interface number.
+                            USB_PORT_DATA_INTERFACE,       // Assign the data interface number.
+                            USB_PORT_COMM_EPIN,             // Assign the IN endpoint for control-interface notifications.
+                            USB_PORT_DATA_EPIN,             // Assign the IN endpoint used to send data to the host.
+                            USB_PORT_DATA_EPOUT,            // Assign the OUT endpoint used to receive data from the host.
+                            APP_USBD_CDC_COMM_PROTOCOL_NONE); // No class-specific communication protocol is used.
 
-#if !ESTC_USB_LOGGER_ENABLED
+#ifndef ESTC_USB_LOGGER_ENABLED
 static void usb_state_handler(app_usbd_event_type_t event) {
     switch (event) {
         case APP_USBD_EVT_STOPPED:
@@ -99,7 +96,7 @@ static void tx_queue_process(void) {
     APP_ERROR_CHECK(ret);
 
     // Advance the queue tail and wrap it to the beginning when reaching the queue end.
-    m_tx_queue_tail_idx += chunk_size;
+    m_tx_queue_tail_idx += chunk_size;  // At most reaches the queue end.
     if (m_tx_queue_tail_idx == USB_PORT_TX_QUEUE_SIZE) m_tx_queue_tail_idx = 0;
     m_tx_queue_current_size -= chunk_size;
     m_tx_busy = true;
@@ -120,9 +117,9 @@ static void rx_read_and_process_next(void) {
             sizeof(m_rx_buffer)
         );
 
-        if (ret == NRF_SUCCESS) rx_process();
-        if (ret == NRF_ERROR_IO_PENDING) return;
-        APP_ERROR_CHECK(ret);
+        if (ret == NRF_SUCCESS) rx_process();  // Deliver the received data to the registered handler.
+        if (ret == NRF_ERROR_IO_PENDING) return;  // The asynchronous receive has started; wait for RX_DONE.
+        APP_ERROR_CHECK(ret);  // Any other result indicates an unexpected error.
     }
 }
 
@@ -133,8 +130,7 @@ static void tx_state_reset(void) {
     m_tx_busy = false;
 }
 
-static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
-                              app_usbd_cdc_acm_user_event_t event) {
+static void usb_event_handler(app_usbd_class_inst_t const * p_inst, app_usbd_cdc_acm_user_event_t event) {
     ASSERT(p_inst != NULL);
 
     switch (event) {
@@ -145,8 +141,8 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
             if (m_port_open) tx_state_reset();
 
             m_port_open = true;
-            rx_read_and_process_next();
-            tx_queue_process();
+            rx_read_and_process_next();  // Check for incoming data already available from the host and process it if any.
+            tx_queue_process();   // Resume transmission of any queued data.
             break;
 
         // The host closes the port; discard pending TX data.
@@ -160,8 +156,8 @@ static void usb_event_handler(app_usbd_class_inst_t const * p_inst,
 
         // The SDK has completed the pending receive and made its data available.
         case APP_USBD_CDC_ACM_USER_EVT_RX_DONE:
-            rx_process();
-            rx_read_and_process_next();
+            rx_process();                  // Process the data already received into the RX buffer.
+            rx_read_and_process_next();    // Check for additional incoming data and process it if any.
             break;
 
         // A transmission has completed; start the next queued chunk.
