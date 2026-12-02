@@ -130,16 +130,9 @@ static void report_csi_event(input_processor_t * processor, uint8_t final_byte) 
 
         case TERMINAL_CSI_DELETE_FINAL_BYTE:
             switch (processor->parameter) {
-                case TERMINAL_CSI_INSERT_PARAMETER:
-                    // INSERT is not supported.
-                    break;
-
-                case TERMINAL_CSI_DELETE_PARAMETER:
-                    processor->handler(INPUT_PROCESSOR_DELETE, 0);
-                    break;
-
-                default:
-                    break;
+                case TERMINAL_CSI_INSERT_PARAMETER: break; // INSERT is not supported.
+                case TERMINAL_CSI_DELETE_PARAMETER: processor->handler(INPUT_PROCESSOR_DELETE, 0); break;
+                default: break;
             }
             break;
 
