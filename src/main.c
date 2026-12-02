@@ -9,7 +9,7 @@
 #include "tools/usb_terminal/usb_terminal.h"
 
 int main(void) {
-    usb_logger_init();
+    // usb_logger_init();
 
     // Initialize the HSV Picker command-line interface.
     if (!hsv_picker_cli_init())
@@ -26,7 +26,7 @@ int main(void) {
     while (true) {
         hsv_picker_process();
         usb_terminal_process();
-        usb_logger_process();
+        // usb_logger_process();
         __WFE();
     }
 }

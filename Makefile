@@ -3,7 +3,6 @@ TARGETS          := nrf52840_xxaa
 OUTPUT_DIRECTORY := _build
 DFU_PACKAGE      := $(OUTPUT_DIRECTORY)/nrf52840_xxaa.dfu
 DFU_PORT         ?= /dev/ttyACM0
-ESTC_USB_LOGGER_ENABLED ?= 1
 
 
 SDK_ROOT ?= ../esl-nsdk
@@ -117,7 +116,6 @@ CFLAGS += -DFLOAT_ABI_HARD
 CFLAGS += -DMBR_PRESENT
 CFLAGS += -DNRF52840_XXAA
 CFLAGS += -DUSE_APP_CONFIG
-CFLAGS += -DESTC_USB_LOGGER_ENABLED=$(ESTC_USB_LOGGER_ENABLED)
 CFLAGS += -mcpu=cortex-m4
 CFLAGS += -mthumb -mabi=aapcs
 CFLAGS += -Wall -Werror
