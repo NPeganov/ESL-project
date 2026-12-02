@@ -19,5 +19,7 @@
 #define TERMINAL_CSI_FINAL_BYTE_MIN           0x40
 #define TERMINAL_CSI_FINAL_BYTE_MAX           0x7E
 #define TERMINAL_CSI_PARAMETER_SEPARATOR     ';'
+#define TERMINAL_BACKSPACE_CHARACTER          0x08
+#define TERMINAL_DEL_CHARACTER               0x7F
 
 #endif
