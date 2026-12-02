@@ -4,13 +4,13 @@
 #include <string.h>
 
 #include "app_error.h"
-#include "nrf_drv_clock.h"
 #include "nrf_drv_usbd.h"
 
 #include "app_usbd.h"
 #include "app_usbd_cdc_acm.h"
 #include "app_usbd_serial_num.h"
 
+#include "hardware/clock_service/clock_service.h"
 #include "usb_port.h"
 
 // Keep the terminal after the logger when both CDC ACM instances are enabled.
@@ -198,15 +198,7 @@ bool usb_port_init(usb_port_rx_handler_t rx_handler) {
 
 #ifndef ESTC_USB_LOGGER_ENABLED
     // Prepare the clock required by the USB stack before initializing it.
-    if (!nrf_drv_clock_init_check()) {
-        ret = nrf_drv_clock_init();
-        if (ret != NRF_SUCCESS) return false;
-    }
-
-    if (!nrf_drv_clock_lfclk_is_running()) {
-        nrf_drv_clock_lfclk_request(NULL);
-        while (!nrf_drv_clock_lfclk_is_running()) {}
-    }
+    if (!clock_service_init()) return false;
 
     // Generate the device-specific USB serial number before creating descriptors.
     app_usbd_serial_num_generate();
