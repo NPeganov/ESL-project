@@ -80,38 +80,29 @@ static void process_normal_byte(input_processor_t * processor, uint8_t data) {
 static void process_csi_byte(input_processor_t * processor, uint8_t data) {
     if (data == TERMINAL_ESCAPE_CHARACTER) {
         processor->state = INPUT_STATE_ESCAPE;
-        return;
-    }
-
-    if (data >= TERMINAL_CSI_PARAMETER_DIGIT_MIN &&
-        data <= TERMINAL_CSI_PARAMETER_DIGIT_MAX) {
+    } else if (data >= TERMINAL_CSI_PARAMETER_DIGIT_MIN &&
+               data <= TERMINAL_CSI_PARAMETER_DIGIT_MAX) {
         processor->parameter_present = true;
+
         if (processor->parameter > TERMINAL_CSI_PARAMETER_MAX_BEFORE_DIGIT) {
             processor->parameter_invalid = true;
-            return;
+        } else {
+            processor->parameter =
+                processor->parameter * 10 + data - TERMINAL_CSI_PARAMETER_DIGIT_MIN;
+
+            if (processor->parameter > TERMINAL_CSI_PARAMETER_MAX)
+                processor->parameter_invalid = true;
         }
-
-        processor->parameter =
-            processor->parameter * 10 + data - TERMINAL_CSI_PARAMETER_DIGIT_MIN;
-        if (processor->parameter > TERMINAL_CSI_PARAMETER_MAX)
-            processor->parameter_invalid = true;
-        return;
-    }
-
-    if (data == TERMINAL_CSI_PARAMETER_SEPARATOR) {
+    } else if (data == TERMINAL_CSI_PARAMETER_SEPARATOR) {
         processor->parameter_invalid = true;
-        return;
-    }
-
-    if (data >= TERMINAL_CSI_FINAL_BYTE_MIN &&
-        data <= TERMINAL_CSI_FINAL_BYTE_MAX) {
+    } else if (data >= TERMINAL_CSI_FINAL_BYTE_MIN &&
+               data <= TERMINAL_CSI_FINAL_BYTE_MAX) {
         report_csi_event(processor, data);
         reset_parser(processor);
-        return;
+    } else {
+        // Ignore unsupported intermediate bytes until the sequence is complete.
+        processor->parameter_invalid = true;
     }
-
-    // Ignore unsupported intermediate bytes until the sequence is complete.
-    processor->parameter_invalid = true;
 }
 
 // Translate supported CSI final bytes into editor events.
