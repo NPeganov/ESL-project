@@ -12,11 +12,7 @@ static bool m_display_update_pending;
 static line_editor_output_handler_t m_output_handler;
 
 // Internal function declarations.
-static void append_cursor_move(
-    uint8_t * output,
-    size_t * output_size,
-    size_t count,
-    uint8_t direction);
+static void append_cursor_move(uint8_t * output, size_t * output_size, size_t count, uint8_t direction);
 static void send_cursor_move(size_t count, uint8_t direction);
 
 // Initializes the editor and registers its terminal output handler.
@@ -103,10 +99,7 @@ void line_editor_process(void) {
 void line_editor_backspace(void) {
     if (m_cursor_position == 0) return;
 
-    memmove(
-        &m_line[m_cursor_position - 1],
-        &m_line[m_cursor_position],
-        m_line_size - m_cursor_position + 1);
+    memmove(&m_line[m_cursor_position - 1], &m_line[m_cursor_position], m_line_size - m_cursor_position + 1);
 
     m_line_size--;
     m_cursor_position--;
@@ -117,10 +110,7 @@ void line_editor_backspace(void) {
 void line_editor_delete(void) {
     if (m_cursor_position >= m_line_size) return;
 
-    memmove(
-        &m_line[m_cursor_position],
-        &m_line[m_cursor_position + 1],
-        m_line_size - m_cursor_position);
+    memmove(&m_line[m_cursor_position], &m_line[m_cursor_position + 1], m_line_size - m_cursor_position);
 
     m_line_size--;
     m_display_update_pending = true;
