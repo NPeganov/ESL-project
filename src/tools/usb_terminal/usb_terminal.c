@@ -6,7 +6,7 @@
 
 #include "internal/command_history.h"
 #include "internal/eol_detector.h"
-#include "internal/input_processor.h"
+#include "internal/control_decoder.h"
 #include "internal/line_editor.h"
 
 #include "usb_terminal.h"
@@ -14,19 +14,19 @@
 static usb_terminal_line_result_t m_line_error;
 static usb_terminal_line_handler_t m_line_handler;
 static eol_detector_t m_eol_detector;
-static input_processor_t m_input_processor;
+static control_decoder_t m_input_processor;
 
 // Internal function declarations.
 static void receive(uint8_t const * data, size_t size);
-static void process_input_event(input_processor_event_t event, uint8_t data);
+static void process_input_event(control_decoder_event_t event, uint8_t data);
 static void process_detected_data(eol_detector_result_t result, uint8_t const * data, size_t size);
 static void complete_line(void);
 
-// Initialize input parsing, line editing, history, and the USB port.
+// Initialize control decoding, line editing, history, and the USB port.
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
     if (!eol_detector_init(&m_eol_detector, line_ending, process_detected_data)) return false;
-    if (!input_processor_init(&m_input_processor, process_input_event)) return false;
+    if (!control_decoder_init(&m_input_processor, process_input_event)) return false;
     if (!line_editor_init(usb_terminal_write)) return false;
 
     command_history_init();
@@ -44,50 +44,50 @@ void usb_terminal_process(void) {
 
 // Parse incoming bytes before passing ordinary data to the EOL detector.
 static void receive(uint8_t const * data, size_t size) {
-    input_processor_process(&m_input_processor, data, size);
+    control_decoder_process(&m_input_processor, data, size);
     line_editor_process();
 }
 
 // Flush pending text before applying a non-character key event.
-static void process_input_event(input_processor_event_t event, uint8_t data) {
-    if (event != INPUT_PROCESSOR_DATA) line_editor_process();
+static void process_input_event(control_decoder_event_t event, uint8_t data) {
+    if (event != CONTROL_DECODER_DATA) line_editor_process();
 
     switch (event) {
-        case INPUT_PROCESSOR_DATA:
+        case CONTROL_DECODER_DATA:
             eol_detector_process(&m_eol_detector, &data, 1);
             break;
 
-        case INPUT_PROCESSOR_BACKSPACE:
+        case CONTROL_DECODER_BACKSPACE:
             command_history_reset_navigation();
             line_editor_backspace();
             break;
 
-        case INPUT_PROCESSOR_DELETE:
+        case CONTROL_DECODER_DELETE:
             command_history_reset_navigation();
             line_editor_delete();
             break;
 
-        case INPUT_PROCESSOR_LEFT:
+        case CONTROL_DECODER_LEFT:
             command_history_reset_navigation();
             line_editor_move_left();
             break;
 
-        case INPUT_PROCESSOR_RIGHT:
+        case CONTROL_DECODER_RIGHT:
             command_history_reset_navigation();
             line_editor_move_right();
             break;
 
-        case INPUT_PROCESSOR_HOME:
+        case CONTROL_DECODER_HOME:
             command_history_reset_navigation();
             line_editor_move_home();
             break;
 
-        case INPUT_PROCESSOR_END:
+        case CONTROL_DECODER_END:
             command_history_reset_navigation();
             line_editor_move_end();
             break;
 
-        case INPUT_PROCESSOR_UP: {
+        case CONTROL_DECODER_UP: {
             char const * previous_command =
                 command_history_previous(line_editor_get_line());
 
@@ -96,7 +96,7 @@ static void process_input_event(input_processor_event_t event, uint8_t data) {
             break;
         }
 
-        case INPUT_PROCESSOR_DOWN: {
+        case CONTROL_DECODER_DOWN: {
             char const * next_command = command_history_next();
 
             if (next_command != NULL)
