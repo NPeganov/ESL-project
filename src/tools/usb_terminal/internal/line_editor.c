@@ -12,7 +12,7 @@ static bool m_display_update_pending;
 static line_editor_output_handler_t m_output_handler;
 
 // Internal function declarations.
-static void append_cursor_move(uint8_t * output, size_t * output_size, size_t count, uint8_t direction);
+static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
 static void send_cursor_move(size_t count, uint8_t direction);
 
 // Initializes the editor and registers its terminal output handler.
@@ -85,11 +85,13 @@ void line_editor_process(void) {
     output[output_size++] = 'K';
 
     // Restore the cursor from the line end to its logical position.
-    append_cursor_move(
-        output,
-        &output_size,
+    uint8_t cursor_move[8];
+    size_t cursor_move_size = create_cursor_move_sequence(
+        cursor_move,
         m_line_size - m_cursor_position,
         'D');
+    memcpy(&output[output_size], cursor_move, cursor_move_size);
+    output_size += cursor_move_size;
 
     m_display_update_pending = !m_output_handler(output, output_size);
 }
@@ -153,30 +155,25 @@ void line_editor_move_end(void) {
     send_cursor_move(distance, 'C');
 }
 
-// Append a relative cursor movement as a compact ANSI CSI sequence.
-static void append_cursor_move(
-    uint8_t * output,
-    size_t * output_size,
-    size_t count,
-    uint8_t direction) {
-    if (count == 0) return;
+// Create an ANSI CSI sequence for relative cursor movement.
+static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction) {
+    if (count == 0) return 0;
 
-    uint8_t digits[3];
-    size_t digit_count = 0;
+    size_t output_size = 0;
 
-    // Convert the movement distance to decimal digits.
-    while (count > 0) {
-        digits[digit_count++] = (uint8_t)('0' + count % 10);
-        count /= 10;
-    }
+    output[output_size++] = 0x1B;
+    output[output_size++] = '[';
 
-    output[(*output_size)++] = 0x1B;
-    output[(*output_size)++] = '[';
+    if (count >= 100)
+        output[output_size++] = (uint8_t)('0' + count / 100);
 
-    while (digit_count > 0)
-        output[(*output_size)++] = digits[--digit_count];
+    if (count >= 10)
+        output[output_size++] = (uint8_t)('0' + count / 10 % 10);
 
-    output[(*output_size)++] = direction;
+    output[output_size++] = (uint8_t)('0' + count % 10);
+    output[output_size++] = direction;
+
+    return output_size;
 }
 
 // Send a relative cursor movement unless a full redraw is still pending.
@@ -184,9 +181,8 @@ static void send_cursor_move(size_t count, uint8_t direction) {
     if (m_display_update_pending) return;
 
     uint8_t output[8];
-    size_t output_size = 0;
+    size_t output_size = create_cursor_move_sequence(output, count, direction);
 
-    append_cursor_move(output, &output_size, count, direction);
     if (output_size > 0 && !m_output_handler(output, output_size))
         m_display_update_pending = true;
 }
