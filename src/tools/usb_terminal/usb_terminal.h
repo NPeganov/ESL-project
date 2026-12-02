@@ -23,11 +23,14 @@ typedef void (*usb_terminal_line_handler_t)(
     char const * line);
 
 // Initializes line input and the underlying USB port.
-// The USB stack must be initialized, and USB event processing must not have started.
+// The USB stack is initialized by the USB port when the logger is not responsible for it.
 // The line ending must be non-empty, up to four bytes long, and contain no null bytes.
 bool usb_terminal_init(
     usb_terminal_line_handler_t line_handler,
     char const * line_ending);
+
+// Processes pending USB events through the underlying USB port.
+void usb_terminal_process(void);
 
 // Sends data through the underlying USB port.
 // Returns true if the entire data block was queued successfully.

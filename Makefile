@@ -3,6 +3,7 @@ TARGETS          := nrf52840_xxaa
 OUTPUT_DIRECTORY := _build
 DFU_PACKAGE      := $(OUTPUT_DIRECTORY)/nrf52840_xxaa.dfu
 DFU_PORT         ?= /dev/ttyACM0
+USB_LOGGER_ENABLED ?= 1
 
 
 SDK_ROOT ?= ../esl-nsdk
@@ -34,6 +35,7 @@ SRC_FILES += \
   $(SDK_ROOT)/modules/nrfx/drivers/src/nrfx_nvmc.c \
   $(PROJ_DIR)/main.c \
   $(PROJ_DIR)/hardware/usb_port/usb_port.c \
+  $(PROJ_DIR)/hardware/clock_service/clock_service.c \
   $(PROJ_DIR)/tools/usb_terminal/usb_terminal.c \
   $(PROJ_DIR)/tools/usb_terminal/internal/eol_detector.c \
   $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
@@ -45,7 +47,7 @@ SRC_FILES += \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control_hsv.c \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control_yellow.c \
   $(PROJ_DIR)/tools/leds/internal/color.c \
-  $(PROJ_DIR)/tools/timer_service/timer_service.c \
+  $(PROJ_DIR)/hardware/timer_service/timer_service.c \
   $(PROJ_DIR)/tools/btn/btn.c \
   $(PROJ_DIR)/tools/btn/btn_hw.c \
   $(PROJ_DIR)/tools/usb_logger/usb_logger.c \
@@ -115,6 +117,9 @@ CFLAGS += -DCONFIG_GPIO_AS_PINRESET
 CFLAGS += -DFLOAT_ABI_HARD
 CFLAGS += -DMBR_PRESENT
 CFLAGS += -DNRF52840_XXAA
+ifdef USB_LOGGER_ENABLED
+CFLAGS += -DUSB_LOGGER_ENABLED
+endif
 CFLAGS += -DUSE_APP_CONFIG
 CFLAGS += -mcpu=cortex-m4
 CFLAGS += -mthumb -mabi=aapcs

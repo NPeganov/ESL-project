@@ -34,6 +34,11 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
     return usb_port_init(receive);
 }
 
+// Process pending USB events through the underlying USB port.
+void usb_terminal_process(void) {
+    usb_port_process();
+}
+
 // Handle data received from the USB port.
 static void receive(uint8_t const * data, size_t size) {
     eol_detector_process(&m_eol_detector, data, size);

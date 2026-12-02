@@ -8,7 +8,7 @@
 #include "leds_control/leds_control.h"
 #include "tools/usb_logger/usb_logger.h"
 #include "tools/flash_storage_log/flash_storage_log.h"
-#include "tools/timer_service/timer_service.h"
+#include "hardware/timer_service/timer_service.h"
 
 // DOUBLE_PRESS selects an HSV component; HOLD starts changing it until RELEASE.
 // The yellow LED indicates the selected mode.
