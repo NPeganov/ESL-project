@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -13,7 +14,7 @@ typedef enum {
 
 // Internal function declarations.
 static void process_non_esc_byte(input_processor_t * processor, uint8_t data);
-static void process_csi_byte(input_processor_t * processor, uint8_t data);
+static void process_csi_byte(input_processor_t * processor, uint8_t byte);
 static void report_csi_event(input_processor_t * processor, uint8_t final_byte);
 
 // Reset the parser to its ordinary input state.
@@ -81,34 +82,29 @@ static void process_non_esc_byte(input_processor_t * processor, uint8_t data) {
 }
 
 // Parse CSI parameters and dispatch only the supported key sequences.
-static void process_csi_byte(input_processor_t * processor, uint8_t data) {
+static void process_csi_byte(input_processor_t * processor, uint8_t byte) {
     // ESC restarts escape-sequence processing: 0x1B.
-    if (data == TERMINAL_ESCAPE_CHARACTER) {
+    if (byte == TERMINAL_ESCAPE_CHARACTER) {
         processor->state = INPUT_STATE_ESCAPE;
     // Check whether the received character is a decimal digit.
-    } else if (data >= '0' && data <= '9') {
+    } else if (isdigit((unsigned char)byte)) {
         processor->parameter_present = true;
 
         // Append the received decimal digit to the parameter.
         uint32_t parameter = (uint32_t)processor->parameter * 10 +
-            data - '0';
+            byte - '0';
 
-        if (parameter > TERMINAL_CSI_PARAMETER_MAX) {
+        if (parameter > TERMINAL_CSI_PARAMETER_MAX_VALUE) {
             processor->parameter_invalid = true;
         } else {
             processor->parameter = parameter;
         }
-    // Parameter separator: ';' (0x3B).
-    } else if (data == TERMINAL_CSI_PARAMETER_SEPARATOR) {
-        processor->parameter_invalid = true;
-    // CSI final byte: e.g. 'A' (0x41) or '~' (0x7E).
-    } else if (data >= TERMINAL_CSI_FINAL_BYTE_MIN &&
-               data <= TERMINAL_CSI_FINAL_BYTE_MAX) {
-        report_csi_event(processor, data);
+    // Check whether the received character is a CSI final byte.
+    } else if (isprint((unsigned char)byte) && TERMINAL_CSI_FINAL_BYTE(byte)) {
+        report_csi_event(processor, byte);
         reset_parser(processor);
-    // Unsupported intermediate byte: e.g. 0x20.
+    // Unsupported CSI byte, including ';' (multiple parameters are not supported).
     } else {
-        // Ignore unsupported intermediate bytes until the sequence is complete.
         processor->parameter_invalid = true;
     }
 }
