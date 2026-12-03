@@ -70,10 +70,6 @@ void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, si
             if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 reset_decoder(decoder);
                 decoder->state = CONTROL_DECODER_STATE_ESCAPE;
-            // '[' starts a new CSI sequence: 0x5B.
-            } else if (received_byte == TERMINAL_CSI_SEQUENCE_START) {
-                reset_decoder(decoder);
-                decoder->state = CONTROL_DECODER_STATE_CSI;
             } else {
                 process_csi_byte(decoder, received_byte);
             }
