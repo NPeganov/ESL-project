@@ -61,11 +61,23 @@ void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, si
                 decoder->state = CONTROL_DECODER_STATE_ESCAPE;
             // Any other byte cancels the escape sequence and is ordinary input: e.g. 'a' (0x61).
             } else {
-                reset_parser(decoder);
+                reset_decoder(decoder);
                 process_non_esc_byte(decoder, received_byte);
             }
         // CSI processing: e.g. 'D' (0x44) in ESC [ D.
-        } else process_csi_byte(decoder, received_byte);
+        } else if (decoder->state == CONTROL_DECODER_STATE_CSI) {
+            // ESC starts a new escape sequence: 0x1B.
+            if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
+                reset_decoder(decoder);
+                decoder->state = CONTROL_DECODER_STATE_ESCAPE;
+            // '[' starts a new CSI sequence: 0x5B.
+            } else if (received_byte == TERMINAL_CSI_SEQUENCE_START) {
+                reset_decoder(decoder);
+                decoder->state = CONTROL_DECODER_STATE_CSI;
+            } else {
+                process_csi_byte(decoder, received_byte);
+            }
+        }
     }
 }
 
@@ -81,11 +93,8 @@ static void process_non_esc_byte(control_decoder_t * decoder, uint8_t data) {
 
 // Parse CSI parameters and dispatch only the supported key sequences.
 static void process_csi_byte(control_decoder_t * decoder, uint8_t byte) {
-    // ESC restarts escape-sequence processing: 0x1B.
-    if (byte == TERMINAL_ESCAPE_CHARACTER) {
-        decoder->state = CONTROL_DECODER_STATE_ESCAPE;
     // Check whether the received character is a decimal digit.
-    } else if (isdigit((unsigned char)byte)) {
+    if (isdigit((unsigned char)byte)) {
         decoder->parameter_present = true;
 
         // Append the received decimal digit to the parameter.
@@ -98,15 +107,13 @@ static void process_csi_byte(control_decoder_t * decoder, uint8_t byte) {
     // Check whether the received character is a CSI final byte.
     } else if (isprint((unsigned char)byte) && TERMINAL_CSI_FINAL_BYTE_RANGE(byte)) {
         if (!decoder->parameter_invalid) report_csi_event(decoder, byte);
-        reset_parser(decoder);
+        reset_decoder(decoder);
     // Unsupported CSI byte, including ';' (multiple parameters are not supported).
     } else decoder->parameter_invalid = true;
 }
 
 // Translate supported CSI final bytes into editor events.
 static void report_csi_event(control_decoder_t * decoder, uint8_t final_byte) {
-    if (decoder->parameter_invalid) return;
-
     switch (final_byte) {
         case TERMINAL_CSI_CURSOR_UP:
             decoder->handler(CONTROL_DECODER_UP, 0); break;
