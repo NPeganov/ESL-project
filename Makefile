@@ -39,7 +39,7 @@ SRC_FILES += \
   $(PROJ_DIR)/tools/usb_terminal/usb_terminal.c \
   $(PROJ_DIR)/tools/usb_terminal/internal/eol_detector.c \
   $(PROJ_DIR)/tools/usb_terminal/internal/command_history.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/input_processor.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/control_decoder.c \
   $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
   $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
   $(PROJ_DIR)/tools/flash_storage_log/flash_storage_log.c \
