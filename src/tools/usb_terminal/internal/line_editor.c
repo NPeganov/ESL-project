@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "line_editor.h"
+#include "tools/usb_logger/usb_logger.h"
 #include "terminal_escape.h"
 
 static char m_line[USB_TERMINAL_LINE_BUFFER_SIZE];
@@ -15,6 +16,7 @@ static line_editor_output_handler_t m_output_handler;
 // Internal function declarations.
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
 static void send_cursor_move(size_t count, uint8_t direction);
+static void log_editor_state(char const * action);
 
 // Initializes the editor and registers its terminal output handler.
 bool line_editor_init(line_editor_output_handler_t output_handler) {
@@ -42,6 +44,7 @@ bool line_editor_set_line(char const * line) {
     m_line_size = line_size;
     m_cursor_position = line_size;
     m_display_update_pending = true;
+    log_editor_state("set line");
 
     return true;
 }
@@ -52,6 +55,7 @@ void line_editor_reset(void) {
     m_line_size = 0;
     m_cursor_position = 0;
     m_display_update_pending = false;
+    log_editor_state("reset");
 }
 
 // Insert a character at the cursor, preserving the text to its right.
@@ -66,6 +70,7 @@ bool line_editor_insert(uint8_t data) {
     m_line_size++;
     m_cursor_position++;
     m_display_update_pending = true;
+    log_editor_state("insert");
 
     return true;
 }
@@ -94,6 +99,10 @@ void line_editor_process(void) {
     memcpy(&output[output_size], cursor_move, cursor_move_size);
     output_size += cursor_move_size;
 
+    LOG_INFO("LINE REDRAW: size=%u cursor=%u move_left=%u",
+        (unsigned int)m_line_size,
+        (unsigned int)m_cursor_position,
+        (unsigned int)(m_line_size - m_cursor_position));
     m_display_update_pending = !m_output_handler(output, output_size);
 }
 
@@ -108,6 +117,7 @@ void line_editor_backspace(void) {
     m_line_size--;
     m_cursor_position--;
     m_display_update_pending = true;
+    log_editor_state("backspace");
 }
 
 // Remove the character at the cursor.
@@ -120,6 +130,7 @@ void line_editor_delete(void) {
 
     m_line_size--;
     m_display_update_pending = true;
+    log_editor_state("delete");
 }
 
 // Move one character to the left.
@@ -127,6 +138,7 @@ void line_editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
     m_cursor_position--;
+    log_editor_state("left");
     send_cursor_move(1, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
@@ -135,6 +147,7 @@ void line_editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
     m_cursor_position++;
+    log_editor_state("right");
     send_cursor_move(1, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
@@ -144,6 +157,7 @@ void line_editor_move_home(void) {
 
     size_t distance = m_cursor_position;
     m_cursor_position = 0;
+    log_editor_state("home");
     send_cursor_move(distance, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
@@ -153,6 +167,7 @@ void line_editor_move_end(void) {
 
     size_t distance = m_line_size - m_cursor_position;
     m_cursor_position = m_line_size;
+    log_editor_state("end");
     send_cursor_move(distance, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
@@ -183,7 +198,27 @@ static void send_cursor_move(size_t count, uint8_t direction) {
 
     uint8_t output[8];
     size_t output_size = create_cursor_move_sequence(output, count, direction);
+    LOG_INFO("LINE CURSOR OUTPUT: count=%u direction=0x%02X",
+        (unsigned int)count, (unsigned int)direction);
 
     if (output_size > 0 && !m_output_handler(output, output_size))
         m_display_update_pending = true;
+}
+
+// Log byte positions and the bytes adjacent to the cursor.
+static void log_editor_state(char const * action) {
+    uint8_t previous_byte = 0;
+    uint8_t next_byte = 0;
+
+    if (m_cursor_position > 0)
+        previous_byte = (uint8_t)m_line[m_cursor_position - 1];
+    if (m_cursor_position < m_line_size)
+        next_byte = (uint8_t)m_line[m_cursor_position];
+
+    LOG_INFO("LINE %s: size=%u cursor=%u prev=0x%02X next=0x%02X",
+        action,
+        (unsigned int)m_line_size,
+        (unsigned int)m_cursor_position,
+        (unsigned int)previous_byte,
+        (unsigned int)next_byte);
 }
