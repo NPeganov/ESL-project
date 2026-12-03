@@ -17,8 +17,8 @@ static void process_non_esc_byte(control_decoder_t * decoder, uint8_t data);
 static void process_csi_byte(control_decoder_t * decoder, uint8_t byte);
 static void report_csi_event(control_decoder_t * decoder, uint8_t final_byte);
 
-// Reset the parser to its ordinary input state.
-static void reset_parser(control_decoder_t * decoder) {
+// Reset the decoder to its ordinary input state.
+static void reset_decoder(control_decoder_t * decoder) {
     decoder->state = CONTROL_DECODER_STATE_NORMAL;
     decoder->parameter = 0;
     decoder->parameter_present = false;
@@ -32,7 +32,7 @@ bool control_decoder_init(
     if (decoder == NULL || handler == NULL) return false;
 
     decoder->handler = handler;
-    reset_parser(decoder);
+    reset_decoder(decoder);
 
     return true;
 }
@@ -54,10 +54,8 @@ void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, si
         // After ESC, '[' (0x5B) starts a CSI sequence.
         } else if (decoder->state == CONTROL_DECODER_STATE_ESCAPE) {
             if (received_byte == TERMINAL_CSI_SEQUENCE_START) {
+                reset_decoder(decoder);
                 decoder->state = CONTROL_DECODER_STATE_CSI;
-                decoder->parameter = 0;
-                decoder->parameter_present = false;
-                decoder->parameter_invalid = false;
             // A second ESC keeps the parser in the escape state: 0x1B.
             } else if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 decoder->state = CONTROL_DECODER_STATE_ESCAPE;
