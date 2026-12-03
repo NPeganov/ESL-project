@@ -34,14 +34,11 @@ SRC_FILES += \
   $(SDK_ROOT)/components/libraries/strerror/nrf_strerror.c \
   $(SDK_ROOT)/modules/nrfx/drivers/src/nrfx_nvmc.c \
   $(PROJ_DIR)/main.c \
-  $(PROJ_DIR)/hardware/usb_port/usb_port.c \
   $(PROJ_DIR)/hardware/clock_service/clock_service.c \
-  $(PROJ_DIR)/tools/usb_terminal/usb_terminal.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/eol_detector.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/command_history.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/control_decoder.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
   $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
+  $(PROJ_DIR)/tools/usb_cli_transport/nrf_cli_cdc_acm.c \
+  $(SDK_ROOT)/components/libraries/cli/nrf_cli.c \
+  $(SDK_ROOT)/components/libraries/queue/nrf_queue.c \
   $(PROJ_DIR)/tools/flash_storage_log/flash_storage_log.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker.c \
   $(PROJ_DIR)/hardware/pwm/pwm.c \
@@ -102,6 +99,11 @@ INC_FOLDERS += \
   $(SDK_ROOT)/external/fprintf \
   $(SDK_ROOT)/external/utf_converter \
   $(SDK_ROOT)/components/libraries/experimental_section_vars \
+  $(SDK_ROOT)/components/libraries/cli \
+  $(SDK_ROOT)/components/libraries/cli/cdc_acm \
+  $(SDK_ROOT)/components/libraries/queue \
+  $(SDK_ROOT)/components/libraries/task_manager \
+  $(SDK_ROOT)/components/libraries/pwr_mgmt \
   $(SDK_ROOT)/components/libraries/log \
   $(SDK_ROOT)/components/libraries/log/src \
   $(SDK_ROOT)/components/drivers_nrf/nrf_soc_nosd \

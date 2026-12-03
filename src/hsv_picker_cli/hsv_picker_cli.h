@@ -3,7 +3,13 @@
 
 #include <stdbool.h>
 
-// Initializes the HSV Picker CLI and its USB input path.
+// Initialize and register the HSV Picker CLI transport.
 bool hsv_picker_cli_init(void);
+
+// Start the CLI after the USB stack has been enabled.
+bool hsv_picker_cli_start(void);
+
+// Process pending CLI input and output.
+void hsv_picker_cli_process(void);
 
 #endif
