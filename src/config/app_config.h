@@ -21,6 +21,7 @@
 #define LOG_BACKEND_USB_UTILIZE_POWER_EVENTS 0
 
 // Nordic CLI configuration.
+#define NRF_QUEUE_ENABLED 1
 #define NRF_CLI_ENABLED 1
 #define NRF_CLI_CDC_ACM_ENABLED 1
 #define NRF_CLI_ARGC_MAX 8
