@@ -99,7 +99,7 @@ static void process_csi_byte(control_decoder_t * decoder, uint8_t byte) {
         } else decoder->parameter = parameter;
     // Check whether the received character is a CSI final byte.
     } else if (isprint((unsigned char)byte) && TERMINAL_CSI_FINAL_BYTE_RANGE(byte)) {
-        report_csi_event(decoder, byte);
+        if (!decoder->parameter_invalid) report_csi_event(decoder, byte);
         reset_parser(decoder);
     // Unsupported CSI byte, including ';' (multiple parameters are not supported).
     } else decoder->parameter_invalid = true;
