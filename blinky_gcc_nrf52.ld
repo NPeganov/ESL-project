@@ -57,7 +57,6 @@ SECTIONS
     KEEP(*(.nrf_balloc))
     PROVIDE(__stop_nrf_balloc = .);
   } > FLASH
-
   .cli_command :
   {
     PROVIDE(__start_cli_command = .);
