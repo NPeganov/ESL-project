@@ -21,40 +21,6 @@ static size_t count_characters(size_t start, size_t end);
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
 static void send_cursor_move(size_t count, uint8_t direction);
 
-// Return the byte length of the UTF-8 character next to the cursor.
-static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction) {
-    size_t position = cursor;
-
-    if (direction == CHAR_DIRECTION_LEFT) position--;
-
-    // A UTF-8 character has at most three continuation bytes.
-    for (uint8_t i = 0; i < 3; i++) {
-        if (((uint8_t)buffer[position] & 0xC0) != 0x80) break;
-
-        if (direction == CHAR_DIRECTION_LEFT) position--;
-        else position++;
-    }
-
-    uint8_t first_byte = (uint8_t)buffer[position];
-
-    if ((first_byte & 0x80) == 0) return 1;
-    if ((first_byte & 0xE0) == 0xC0) return 2;
-    if ((first_byte & 0xF0) == 0xE0) return 3;
-    return 4;
-}
-
-// Count UTF-8 characters in a byte range for terminal cursor movement.
-static size_t count_characters(size_t start, size_t end) {
-    size_t count = 0;
-
-    while (start < end) {
-        start += get_neighbour_char_size(m_line, start, CHAR_DIRECTION_RIGHT);
-        count++;
-    }
-
-    return count;
-}
-
 // Initializes the editor and registers its terminal output handler.
 bool editor_init(line_editor_output_handler_t output_handler) {
     if (output_handler == NULL) return false;
