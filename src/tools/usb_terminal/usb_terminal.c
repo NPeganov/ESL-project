@@ -50,44 +50,44 @@ static void receive(uint8_t const * data, size_t size) {
 
 // Flush pending text before applying a non-character key event.
 static void process_input_event(control_decoder_event_t event, uint8_t data) {
-    if (event != CONTROL_DECODER_DATA) line_editor_process();
+    if (event != CONTROL_DATA) line_editor_process();
 
     switch (event) {
-        case CONTROL_DECODER_DATA:
+        case CONTROL_DATA:
             eol_detector_process(&m_eol_detector, &data, 1);
             break;
 
-        case CONTROL_DECODER_BACKSPACE:
+        case CONTROL_BACKSPACE:
             command_history_reset_navigation();
             line_editor_backspace();
             break;
 
-        case CONTROL_DECODER_DELETE:
+        case CONTROL_DELETE:
             command_history_reset_navigation();
             line_editor_delete();
             break;
 
-        case CONTROL_DECODER_LEFT:
+        case CONTROL_LEFT:
             command_history_reset_navigation();
             line_editor_move_left();
             break;
 
-        case CONTROL_DECODER_RIGHT:
+        case CONTROL_RIGHT:
             command_history_reset_navigation();
             line_editor_move_right();
             break;
 
-        case CONTROL_DECODER_HOME:
+        case CONTROL_HOME:
             command_history_reset_navigation();
             line_editor_move_home();
             break;
 
-        case CONTROL_DECODER_END:
+        case CONTROL_END:
             command_history_reset_navigation();
             line_editor_move_end();
             break;
 
-        case CONTROL_DECODER_UP: {
+        case CONTROL_UP: {
             char const * previous_command =
                 command_history_previous(line_editor_get_line());
 
@@ -96,7 +96,7 @@ static void process_input_event(control_decoder_event_t event, uint8_t data) {
             break;
         }
 
-        case CONTROL_DECODER_DOWN: {
+        case CONTROL_DOWN: {
             char const * next_command = command_history_next();
 
             if (next_command != NULL)

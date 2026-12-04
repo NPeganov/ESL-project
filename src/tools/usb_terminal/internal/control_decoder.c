@@ -79,11 +79,11 @@ void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, si
 // Process bytes that are not part of an ESC sequence.
 static void process_non_esc_byte(control_decoder_t * decoder, uint8_t data) {
     if (data == TERMINAL_BS_CHARACTER || data == TERMINAL_DEL_CHARACTER) {
-        decoder->handler(CONTROL_DECODER_BACKSPACE, 0);
+        decoder->handler(CONTROL_BACKSPACE, 0);
         return;
     }
 
-    decoder->handler(CONTROL_DECODER_DATA, data);
+    decoder->handler(CONTROL_DATA, data);
 }
 
 // Parse CSI parameters and dispatch only the supported key sequences.
@@ -109,21 +109,21 @@ static void process_csi_byte(control_decoder_t * decoder, uint8_t byte) {
 static void report_csi_event(control_decoder_t * decoder, uint8_t final_byte) {
     switch (final_byte) {
         case TERMINAL_CSI_CURSOR_UP:
-            decoder->handler(CONTROL_DECODER_UP, 0); break;
+            decoder->handler(CONTROL_UP, 0); break;
         case TERMINAL_CSI_CURSOR_DOWN:
-            decoder->handler(CONTROL_DECODER_DOWN, 0); break;
+            decoder->handler(CONTROL_DOWN, 0); break;
         case TERMINAL_CSI_CURSOR_FORWARD:
-            decoder->handler(CONTROL_DECODER_RIGHT, 0); break;
+            decoder->handler(CONTROL_RIGHT, 0); break;
         case TERMINAL_CSI_CURSOR_BACKWARD:
-            decoder->handler(CONTROL_DECODER_LEFT, 0); break;
+            decoder->handler(CONTROL_LEFT, 0); break;
         case TERMINAL_CSI_CURSOR_HOME:
-            decoder->handler(CONTROL_DECODER_HOME, 0); break;
+            decoder->handler(CONTROL_HOME, 0); break;
         case TERMINAL_CSI_CURSOR_END:
-            decoder->handler(CONTROL_DECODER_END, 0); break;
+            decoder->handler(CONTROL_END, 0); break;
         case TERMINAL_CSI_DELETE_FINAL_BYTE:
             switch (decoder->parameter) {
                 case TERMINAL_CSI_INSERT_PARAMETER: break; // INSERT is not supported.
-                case TERMINAL_CSI_DELETE_PARAMETER: decoder->handler(CONTROL_DECODER_DELETE, 0); break;
+                case TERMINAL_CSI_DELETE_PARAMETER: decoder->handler(CONTROL_DELETE, 0); break;
                 default: break;
             } break;
         default: break;

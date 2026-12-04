@@ -6,15 +6,15 @@
 #include <stdint.h>
 
 typedef enum {
-    CONTROL_DECODER_DATA,
-    CONTROL_DECODER_BACKSPACE,
-    CONTROL_DECODER_DELETE,
-    CONTROL_DECODER_LEFT,
-    CONTROL_DECODER_RIGHT,
-    CONTROL_DECODER_UP,
-    CONTROL_DECODER_DOWN,
-    CONTROL_DECODER_HOME,
-    CONTROL_DECODER_END
+    CONTROL_DATA,
+    CONTROL_BACKSPACE,
+    CONTROL_DELETE,
+    CONTROL_LEFT,
+    CONTROL_RIGHT,
+    CONTROL_UP,
+    CONTROL_DOWN,
+    CONTROL_HOME,
+    CONTROL_END
 } control_decoder_event_t;
 
 // Receives one ordinary byte or one recognized key event.
