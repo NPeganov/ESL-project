@@ -3,7 +3,6 @@
 #include <stdint.h>
 
 #include "hardware/usb_port/usb_port.h"
-#include "tools/usb_logger/usb_logger.h"
 
 #include "internal/command_history.h"
 #include "internal/eol_detector.h"
@@ -45,17 +44,12 @@ void usb_terminal_process(void) {
 
 // Parse incoming bytes before passing ordinary data to the EOL detector.
 static void receive(uint8_t const * data, size_t size) {
-    for (size_t i = 0; i < size; i++)
-        LOG_INFO("USB RX: 0x%02X", (unsigned int)data[i]);
-
     control_decoder_parse(&m_control_decoder, data, size);
     line_editor_process();
 }
 
 // Flush pending text before applying a non-character key event.
 static void process_input_event(control_decoder_event_t event, uint8_t data) {
-    LOG_INFO("USB EVENT: %u data=0x%02X", (unsigned int)event, (unsigned int)data);
-
     if (event != CONTROL_DECODER_DATA) line_editor_process();
 
     switch (event) {
@@ -117,8 +111,6 @@ static void process_detected_data(
     eol_detector_result_t result,
     uint8_t const * data,
     size_t size) {
-    LOG_INFO("USB DATA: result=%u size=%u", (unsigned int)result, (unsigned int)size);
-
     if (result == EOL_DETECTOR_EOL) {
         line_editor_process();
         usb_terminal_write(

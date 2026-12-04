@@ -4,7 +4,6 @@
 #include <stdint.h>
 
 #include "control_decoder.h"
-#include "tools/usb_logger/usb_logger.h"
 #include "terminal_escape.h"
 
 typedef enum {
@@ -103,11 +102,6 @@ static void process_csi_byte(control_decoder_t * decoder, uint8_t byte) {
         } else decoder->parameter = parameter;
     // Check whether the received character is a CSI final byte.
     } else if (isprint((unsigned char)byte) && TERMINAL_CSI_FINAL_BYTE_RANGE(byte)) {
-        LOG_INFO("USB CSI: parameter=%u present=%u invalid=%u final=0x%02X",
-            (unsigned int)decoder->parameter,
-            (unsigned int)decoder->parameter_present,
-            (unsigned int)decoder->parameter_invalid,
-            (unsigned int)byte);
         if (!decoder->parameter_invalid) report_csi_event(decoder, byte);
         reset_decoder(decoder);
     // Unsupported CSI byte, including ';' (multiple parameters are not supported).
