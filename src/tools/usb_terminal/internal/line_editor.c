@@ -162,6 +162,7 @@ void editor_refresh_line(void) {
     memcpy(&output[output_size], cursor_move_sequence, cursor_move_sequence_size);
     output_size += cursor_move_sequence_size;
 
+    // Send the complete line refresh sequence to the terminal.
     m_line_refresh_pending = !m_output_handler(output, output_size);
 }
 
