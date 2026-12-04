@@ -9,7 +9,7 @@
 static char m_line[USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_line_size;
 static size_t m_cursor_position;
-static bool m_display_update_pending;
+static bool m_line_refresh_pending;
 static line_editor_output_handler_t m_output_handler;
 
 #define CHAR_DIRECTION_LEFT  (-1)
@@ -80,7 +80,7 @@ bool editor_set_line(char const * line) {
     memcpy(m_line, line, line_size + 1);
     m_line_size = line_size;
     m_cursor_position = line_size;
-    m_display_update_pending = true;
+    m_line_refresh_pending = true;
 
     return true;
 }
@@ -90,7 +90,7 @@ void editor_reset(void) {
     m_line[0] = '\0';
     m_line_size = 0;
     m_cursor_position = 0;
-    m_display_update_pending = false;
+    m_line_refresh_pending = false;
 }
 
 // Insert a character at the cursor, preserving the text to its right.
@@ -104,14 +104,14 @@ bool editor_insert(uint8_t data) {
     m_line[m_cursor_position] = (char)data;
     m_line_size++;
     m_cursor_position++;
-    m_display_update_pending = true;
+    m_line_refresh_pending = true;
 
     return true;
 }
 
 // Redraw the line and restore the cursor, retaining failed updates for retry.
 void editor_refresh_line(void) {
-    if (!m_display_update_pending || m_output_handler == NULL) return;
+    if (!m_line_refresh_pending || m_output_handler == NULL) return;
 
     uint8_t output[USB_TERMINAL_LINE_BUFFER_SIZE + 16];
     size_t output_size = 0;
@@ -133,7 +133,7 @@ void editor_refresh_line(void) {
     memcpy(&output[output_size], cursor_move_sequence, cursor_move_sequence_size);
     output_size += cursor_move_sequence_size;
 
-    m_display_update_pending = !m_output_handler(output, output_size);
+    m_line_refresh_pending = !m_output_handler(output, output_size);
 }
 
 // Remove the character before the cursor.
@@ -148,7 +148,7 @@ void editor_backspace(void) {
 
     m_line_size -= char_size;
     m_cursor_position -= char_size;
-    m_display_update_pending = true;
+    m_line_refresh_pending = true;
 }
 
 // Remove the character at the cursor.
@@ -162,7 +162,7 @@ void editor_delete(void) {
         m_line_size - m_cursor_position - char_size + 1);
 
     m_line_size -= char_size;
-    m_display_update_pending = true;
+    m_line_refresh_pending = true;
 }
 
 // Move one character to the left.
@@ -222,7 +222,7 @@ static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_
 
 // Send a relative cursor movement unless a full redraw is still pending.
 static void send_cursor_move(size_t count, uint8_t direction) {
-    if (m_display_update_pending) return;
+    if (m_line_refresh_pending) return;
 
     uint8_t cursor_move_sequence[8];
     size_t cursor_move_sequence_size = create_cursor_move_sequence(
@@ -232,6 +232,6 @@ static void send_cursor_move(size_t count, uint8_t direction) {
 
     if (cursor_move_sequence_size > 0 &&
         !m_output_handler(cursor_move_sequence, cursor_move_sequence_size))
-        m_display_update_pending = true;
+        m_line_refresh_pending = true;
 }
 
