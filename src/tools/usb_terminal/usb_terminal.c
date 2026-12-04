@@ -59,12 +59,12 @@ static void process_input_event(control_decoder_event_t event, uint8_t data) {
 
         case CONTROL_BACKSPACE:
             command_history_reset_navigation();
-            editor_backspace();
+            editor_handle_backspace();
             break;
 
         case CONTROL_DELETE:
             command_history_reset_navigation();
-            editor_delete();
+            editor_handle_delete();
             break;
 
         case CONTROL_LEFT:

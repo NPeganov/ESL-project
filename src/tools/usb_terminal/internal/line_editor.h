@@ -22,8 +22,8 @@ bool editor_set_line(char const * line);
 
 // Line editing.
 bool editor_insert(uint8_t data);
-void editor_backspace(void);
-void editor_delete(void);
+void editor_handle_backspace(void);
+void editor_handle_delete(void);
 
 // Cursor movement.
 void editor_move_left(void);

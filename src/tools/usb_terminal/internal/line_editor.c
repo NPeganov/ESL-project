@@ -137,7 +137,7 @@ void editor_refresh_line(void) {
 }
 
 // Remove the character before the cursor.
-void editor_backspace(void) {
+void editor_handle_backspace(void) {
     if (m_cursor_position == 0) return;
 
     size_t char_size = get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
@@ -152,7 +152,7 @@ void editor_backspace(void) {
 }
 
 // Remove the character at the cursor.
-void editor_delete(void) {
+void editor_handle_delete(void) {
     if (m_cursor_position >= m_line_size) return;
 
     size_t char_size = get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
