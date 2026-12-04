@@ -13,10 +13,49 @@ static size_t m_cursor_position;
 static bool m_display_update_pending;
 static line_editor_output_handler_t m_output_handler;
 
+#define CHAR_DIRECTION_LEFT  (-1)
+#define CHAR_DIRECTION_RIGHT (1)
+
 // Internal function declarations.
+static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction);
+static size_t count_characters(size_t start, size_t end);
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
 static void send_cursor_move(size_t count, uint8_t direction);
 static void log_editor_state(char const * action);
+
+// Return the byte length of the UTF-8 character next to the cursor.
+static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction) {
+    size_t position = cursor;
+
+    if (direction == CHAR_DIRECTION_LEFT) position--;
+
+    // A UTF-8 character has at most three continuation bytes.
+    for (uint8_t i = 0; i < 3; i++) {
+        if (((uint8_t)buffer[position] & 0xC0) != 0x80) break;
+
+        if (direction == CHAR_DIRECTION_LEFT) position--;
+        else position++;
+    }
+
+    uint8_t first_byte = (uint8_t)buffer[position];
+
+    if ((first_byte & 0x80) == 0) return 1;
+    if ((first_byte & 0xE0) == 0xC0) return 2;
+    if ((first_byte & 0xF0) == 0xE0) return 3;
+    return 4;
+}
+
+// Count UTF-8 characters in a byte range for terminal cursor movement.
+static size_t count_characters(size_t start, size_t end) {
+    size_t count = 0;
+
+    while (start < end) {
+        start += get_neighbour_char_size(m_line, start, CHAR_DIRECTION_RIGHT);
+        count++;
+    }
+
+    return count;
+}
 
 // Initializes the editor and registers its terminal output handler.
 bool line_editor_init(line_editor_output_handler_t output_handler) {
@@ -94,7 +133,7 @@ void line_editor_process(void) {
     uint8_t cursor_move[8];
     size_t cursor_move_size = create_cursor_move_sequence(
         cursor_move,
-        m_line_size - m_cursor_position,
+        count_characters(m_cursor_position, m_line_size),
         TERMINAL_CSI_CURSOR_BACKWARD);
     memcpy(&output[output_size], cursor_move, cursor_move_size);
     output_size += cursor_move_size;
@@ -110,12 +149,14 @@ void line_editor_process(void) {
 void line_editor_backspace(void) {
     if (m_cursor_position == 0) return;
 
-    memmove(&m_line[m_cursor_position - 1],
+    size_t char_size = get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
+
+    memmove(&m_line[m_cursor_position - char_size],
         &m_line[m_cursor_position],
         m_line_size - m_cursor_position + 1);
 
-    m_line_size--;
-    m_cursor_position--;
+    m_line_size -= char_size;
+    m_cursor_position -= char_size;
     m_display_update_pending = true;
     log_editor_state("backspace");
 }
@@ -124,11 +165,13 @@ void line_editor_backspace(void) {
 void line_editor_delete(void) {
     if (m_cursor_position >= m_line_size) return;
 
-    memmove(&m_line[m_cursor_position],
-        &m_line[m_cursor_position + 1],
-        m_line_size - m_cursor_position);
+    size_t char_size = get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
 
-    m_line_size--;
+    memmove(&m_line[m_cursor_position],
+        &m_line[m_cursor_position + char_size],
+        m_line_size - m_cursor_position - char_size + 1);
+
+    m_line_size -= char_size;
     m_display_update_pending = true;
     log_editor_state("delete");
 }
@@ -137,7 +180,7 @@ void line_editor_delete(void) {
 void line_editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
-    m_cursor_position--;
+    m_cursor_position -= get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
     log_editor_state("left");
     send_cursor_move(1, TERMINAL_CSI_CURSOR_BACKWARD);
 }
@@ -146,7 +189,7 @@ void line_editor_move_left(void) {
 void line_editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
-    m_cursor_position++;
+    m_cursor_position += get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
     log_editor_state("right");
     send_cursor_move(1, TERMINAL_CSI_CURSOR_FORWARD);
 }
@@ -155,7 +198,7 @@ void line_editor_move_right(void) {
 void line_editor_move_home(void) {
     if (m_cursor_position == 0) return;
 
-    size_t distance = m_cursor_position;
+    size_t distance = count_characters(0, m_cursor_position);
     m_cursor_position = 0;
     log_editor_state("home");
     send_cursor_move(distance, TERMINAL_CSI_CURSOR_BACKWARD);
@@ -165,7 +208,7 @@ void line_editor_move_home(void) {
 void line_editor_move_end(void) {
     if (m_cursor_position == m_line_size) return;
 
-    size_t distance = m_line_size - m_cursor_position;
+    size_t distance = count_characters(m_cursor_position, m_line_size);
     m_cursor_position = m_line_size;
     log_editor_state("end");
     send_cursor_move(distance, TERMINAL_CSI_CURSOR_FORWARD);
