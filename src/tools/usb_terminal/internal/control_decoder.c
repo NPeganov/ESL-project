@@ -12,7 +12,6 @@ typedef enum {
     DECODER_STATE_CSI
 } control_decoder_state_t;
 
-// Forward declarations.
 static void process_non_esc_byte(control_decoder_t * decoder, uint8_t data);
 static void process_csi_byte(control_decoder_t * decoder, uint8_t byte);
 static void report_csi_event(control_decoder_t * decoder, uint8_t final_byte);
