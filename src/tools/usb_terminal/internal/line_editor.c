@@ -24,7 +24,7 @@ static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_
 static size_t count_characters(size_t start, size_t end);
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
 static void send_output_to_terminal(uint8_t const * data, size_t size);
-static void send_cursor_move(size_t count, uint8_t direction);
+static void move_terminal_cursor(size_t count, uint8_t direction);
 
 // Initializes the editor and registers its terminal output handler.
 bool editor_init(line_editor_output_handler_t output_handler) {
@@ -114,7 +114,7 @@ void editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
     m_cursor_position -= get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
-    send_cursor_move(1, TERMINAL_CSI_CURSOR_BACKWARD);
+    move_terminal_cursor(1, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
 // Moves the cursor one UTF-8 character to the right.
@@ -122,7 +122,7 @@ void editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
     m_cursor_position += get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
-    send_cursor_move(1, TERMINAL_CSI_CURSOR_FORWARD);
+    move_terminal_cursor(1, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
 // Moves the cursor to the beginning of the line.
@@ -131,7 +131,7 @@ void editor_move_home(void) {
 
     size_t distance = count_characters(0, m_cursor_position);
     m_cursor_position = 0;
-    send_cursor_move(distance, TERMINAL_CSI_CURSOR_BACKWARD);
+    move_terminal_cursor(distance, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
 // Moves the cursor to the end of the line.
@@ -140,7 +140,7 @@ void editor_move_end(void) {
 
     size_t distance = count_characters(m_cursor_position, m_line_size);
     m_cursor_position = m_line_size;
-    send_cursor_move(distance, TERMINAL_CSI_CURSOR_FORWARD);
+    move_terminal_cursor(distance, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
 // Redraws the line when needed and retains failed updates for retry.
@@ -232,8 +232,8 @@ static void send_output_to_terminal(uint8_t const * data, size_t size) {
     m_line_refresh_pending = !m_output_handler(data, size);
 }
 
-// Sends relative cursor movement unless a full line refresh is pending.
-static void send_cursor_move(size_t count, uint8_t direction) {
+// Moves the terminal cursor relatively unless a full line refresh is pending.
+static void move_terminal_cursor(size_t count, uint8_t direction) {
     // The pending full refresh will also restore the cursor to its new position.
     if (m_line_refresh_pending) return;
 
