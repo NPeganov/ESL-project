@@ -23,6 +23,7 @@ static line_editor_output_handler_t m_output_handler;
 static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction);
 static size_t count_characters(size_t start, size_t end);
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
+static void send_output_to_terminal(uint8_t const * data, size_t size);
 static void send_cursor_move(size_t count, uint8_t direction);
 
 // Initializes the editor and registers its terminal output handler.
@@ -167,7 +168,7 @@ void editor_refresh_line(void) {
     output_size += cursor_move_sequence_size;
 
     // Send the complete line refresh sequence to the terminal.
-    m_line_refresh_pending = !m_output_handler(output, output_size);
+    send_output_to_terminal(output, output_size);
 }
 
 // Returns the byte length of the UTF-8 character next to the cursor.
@@ -226,6 +227,11 @@ static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_
     return output_size;
 }
 
+// Sends data to the terminal and schedules a full refresh if output fails.
+static void send_output_to_terminal(uint8_t const * data, size_t size) {
+    m_line_refresh_pending = !m_output_handler(data, size);
+}
+
 // Sends relative cursor movement unless a full line refresh is pending.
 static void send_cursor_move(size_t count, uint8_t direction) {
     // The pending full refresh will also restore the cursor to its new position.
@@ -239,5 +245,5 @@ static void send_cursor_move(size_t count, uint8_t direction) {
 
     if (cursor_move_sequence_size == 0) return;
 
-    m_line_refresh_pending = !m_output_handler(cursor_move_sequence, cursor_move_sequence_size);
+    send_output_to_terminal(cursor_move_sequence, cursor_move_sequence_size);
 }
