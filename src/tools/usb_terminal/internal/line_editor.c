@@ -93,15 +93,15 @@ void editor_reset(void) {
     m_line_refresh_pending = false;
 }
 
-// Insert a character at the cursor, preserving the text to its right.
-bool editor_insert(uint8_t data) {
+// Insert one byte at the cursor, preserving the text to its right.
+bool editor_insert_byte(uint8_t byte) {
     if (m_line_size >= sizeof(m_line) - 1) return false;
 
     memmove(&m_line[m_cursor_position + 1],
         &m_line[m_cursor_position],
         m_line_size - m_cursor_position + 1);
 
-    m_line[m_cursor_position] = (char)data;
+    m_line[m_cursor_position] = (char)byte;
     m_line_size++;
     m_cursor_position++;
     m_line_refresh_pending = true;

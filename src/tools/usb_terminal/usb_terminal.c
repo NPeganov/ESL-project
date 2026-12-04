@@ -126,7 +126,7 @@ static void process_detected_data(
     // Insert valid characters; continue echoing bytes after the line becomes invalid.
     for (size_t i = 0; i < size; i++) {
         if (m_line_error == USB_TERMINAL_LINE_OK && data[i] != '\0') {
-            if (!editor_insert(data[i])) {
+            if (!editor_insert_byte(data[i])) {
                 m_line_error = USB_TERMINAL_LINE_TOO_LONG;
                 editor_refresh_line();
                 usb_terminal_write(&data[i], 1);

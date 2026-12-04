@@ -21,7 +21,7 @@ char const * editor_get_line(void);
 bool editor_set_line(char const * line);
 
 // Line editing.
-bool editor_insert(uint8_t data);
+bool editor_insert_byte(uint8_t byte);
 void editor_handle_backspace(void);
 void editor_handle_delete(void);
 
