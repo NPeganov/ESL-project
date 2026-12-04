@@ -13,25 +13,25 @@ typedef bool (*line_editor_output_handler_t)(
     size_t size);
 
 // Initialization.
-bool line_editor_init(line_editor_output_handler_t output_handler);
+bool editor_init(line_editor_output_handler_t output_handler);
 
 // Line access.
-char const * line_editor_get_line(void);
-bool line_editor_set_line(char const * line);
-void line_editor_reset(void);
+char const * editor_get_line(void);
+bool editor_set_line(char const * line);
+void editor_reset(void);
 
 // Character editing.
-bool line_editor_insert(uint8_t data);
-void line_editor_backspace(void);
-void line_editor_delete(void);
+bool editor_insert(uint8_t data);
+void editor_backspace(void);
+void editor_delete(void);
 
 // Cursor movement.
-void line_editor_move_left(void);
-void line_editor_move_right(void);
-void line_editor_move_home(void);
-void line_editor_move_end(void);
+void editor_move_left(void);
+void editor_move_right(void);
+void editor_move_home(void);
+void editor_move_end(void);
 
 // Processes pending display updates.
-void line_editor_process(void);
+void editor_process(void);
 
 #endif

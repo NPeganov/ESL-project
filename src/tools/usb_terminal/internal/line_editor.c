@@ -56,22 +56,22 @@ static size_t count_characters(size_t start, size_t end) {
 }
 
 // Initializes the editor and registers its terminal output handler.
-bool line_editor_init(line_editor_output_handler_t output_handler) {
+bool editor_init(line_editor_output_handler_t output_handler) {
     if (output_handler == NULL) return false;
 
     m_output_handler = output_handler;
-    line_editor_reset();
+    editor_reset();
 
     return true;
 }
 
 // Returns the current editable line.
-char const * line_editor_get_line(void) {
+char const * editor_get_line(void) {
     return m_line;
 }
 
 // Replaces the current line and places the cursor at its end.
-bool line_editor_set_line(char const * line) {
+bool editor_set_line(char const * line) {
     if (line == NULL) return false;
 
     size_t line_size = strlen(line);
@@ -86,7 +86,7 @@ bool line_editor_set_line(char const * line) {
 }
 
 // Clear editor state after a completed input line.
-void line_editor_reset(void) {
+void editor_reset(void) {
     m_line[0] = '\0';
     m_line_size = 0;
     m_cursor_position = 0;
@@ -94,7 +94,7 @@ void line_editor_reset(void) {
 }
 
 // Insert a character at the cursor, preserving the text to its right.
-bool line_editor_insert(uint8_t data) {
+bool editor_insert(uint8_t data) {
     if (m_line_size >= sizeof(m_line) - 1) return false;
 
     memmove(&m_line[m_cursor_position + 1],
@@ -110,7 +110,7 @@ bool line_editor_insert(uint8_t data) {
 }
 
 // Redraw the line and restore the cursor, retaining failed updates for retry.
-void line_editor_process(void) {
+void editor_process(void) {
     if (!m_display_update_pending || m_output_handler == NULL) return;
 
     uint8_t output[USB_TERMINAL_LINE_BUFFER_SIZE + 16];
@@ -137,7 +137,7 @@ void line_editor_process(void) {
 }
 
 // Remove the character before the cursor.
-void line_editor_backspace(void) {
+void editor_backspace(void) {
     if (m_cursor_position == 0) return;
 
     size_t char_size = get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
@@ -152,7 +152,7 @@ void line_editor_backspace(void) {
 }
 
 // Remove the character at the cursor.
-void line_editor_delete(void) {
+void editor_delete(void) {
     if (m_cursor_position >= m_line_size) return;
 
     size_t char_size = get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
@@ -166,7 +166,7 @@ void line_editor_delete(void) {
 }
 
 // Move one character to the left.
-void line_editor_move_left(void) {
+void editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
     m_cursor_position -= get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
@@ -174,7 +174,7 @@ void line_editor_move_left(void) {
 }
 
 // Move one character to the right.
-void line_editor_move_right(void) {
+void editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
     m_cursor_position += get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
@@ -182,7 +182,7 @@ void line_editor_move_right(void) {
 }
 
 // Move to the beginning of the line.
-void line_editor_move_home(void) {
+void editor_move_home(void) {
     if (m_cursor_position == 0) return;
 
     size_t distance = count_characters(0, m_cursor_position);
@@ -191,7 +191,7 @@ void line_editor_move_home(void) {
 }
 
 // Move to the end of the line.
-void line_editor_move_end(void) {
+void editor_move_end(void) {
     if (m_cursor_position == m_line_size) return;
 
     size_t distance = count_characters(m_cursor_position, m_line_size);
