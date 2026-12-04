@@ -233,7 +233,7 @@ static void send_cursor_move(size_t count, uint8_t direction) {
         count,
         direction);
 
-    if (cursor_move_sequence_size > 0 &&
-        !m_output_handler(cursor_move_sequence, cursor_move_sequence_size))
-        m_line_refresh_pending = true;
+    if (cursor_move_sequence_size == 0) return;
+
+    m_line_refresh_pending = !m_output_handler(cursor_move_sequence, cursor_move_sequence_size);
 }
