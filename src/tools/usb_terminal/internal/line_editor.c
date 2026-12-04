@@ -19,7 +19,7 @@ static line_editor_output_handler_t m_output_handler;
 static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction);
 static size_t count_characters(size_t start, size_t end);
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
-static void send_cursor_move_sequence(size_t count, uint8_t direction);
+static void send_cursor_move(size_t count, uint8_t direction);
 
 // Return the byte length of the UTF-8 character next to the cursor.
 static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction) {
@@ -170,7 +170,7 @@ void line_editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
     m_cursor_position -= get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
-    send_cursor_move_sequence(1, TERMINAL_CSI_CURSOR_BACKWARD);
+    send_cursor_move(1, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
 // Move one character to the right.
@@ -178,7 +178,7 @@ void line_editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
     m_cursor_position += get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
-    send_cursor_move_sequence(1, TERMINAL_CSI_CURSOR_FORWARD);
+    send_cursor_move(1, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
 // Move to the beginning of the line.
@@ -187,7 +187,7 @@ void line_editor_move_home(void) {
 
     size_t distance = count_characters(0, m_cursor_position);
     m_cursor_position = 0;
-    send_cursor_move_sequence(distance, TERMINAL_CSI_CURSOR_BACKWARD);
+    send_cursor_move(distance, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
 // Move to the end of the line.
@@ -196,7 +196,7 @@ void line_editor_move_end(void) {
 
     size_t distance = count_characters(m_cursor_position, m_line_size);
     m_cursor_position = m_line_size;
-    send_cursor_move_sequence(distance, TERMINAL_CSI_CURSOR_FORWARD);
+    send_cursor_move(distance, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
 // Create an ANSI CSI sequence for relative cursor movement.
@@ -221,13 +221,17 @@ static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_
 }
 
 // Send a relative cursor movement unless a full redraw is still pending.
-static void send_cursor_move_sequence(size_t count, uint8_t direction) {
+static void send_cursor_move(size_t count, uint8_t direction) {
     if (m_display_update_pending) return;
 
-    uint8_t output[8];
-    size_t output_size = create_cursor_move_sequence(output, count, direction);
+    uint8_t cursor_move_sequence[8];
+    size_t cursor_move_sequence_size = create_cursor_move_sequence(
+        cursor_move_sequence,
+        count,
+        direction);
 
-    if (output_size > 0 && !m_output_handler(output, output_size))
+    if (cursor_move_sequence_size > 0 &&
+        !m_output_handler(cursor_move_sequence, cursor_move_sequence_size))
         m_display_update_pending = true;
 }
 
