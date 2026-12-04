@@ -65,6 +65,14 @@ bool editor_init(line_editor_output_handler_t output_handler) {
     return true;
 }
 
+// Clear editor state after a completed input line.
+void editor_reset(void) {
+    m_line[0] = '\0';
+    m_line_size = 0;
+    m_cursor_position = 0;
+    m_line_refresh_pending = false;
+}
+
 // Returns the current editable line.
 char const * editor_get_line(void) {
     return m_line;
@@ -85,14 +93,6 @@ bool editor_set_line(char const * line) {
     return true;
 }
 
-// Clear editor state after a completed input line.
-void editor_reset(void) {
-    m_line[0] = '\0';
-    m_line_size = 0;
-    m_cursor_position = 0;
-    m_line_refresh_pending = false;
-}
-
 // Insert one byte at the cursor, preserving the text to its right.
 bool editor_insert_byte(uint8_t byte) {
     if (m_line_size >= sizeof(m_line) - 1) return false;
@@ -107,33 +107,6 @@ bool editor_insert_byte(uint8_t byte) {
     m_line_refresh_pending = true;
 
     return true;
-}
-
-// Redraw the line and restore the cursor, retaining failed updates for retry.
-void editor_refresh_line(void) {
-    if (!m_line_refresh_pending || m_output_handler == NULL) return;
-
-    uint8_t output[USB_TERMINAL_LINE_BUFFER_SIZE + 16];
-    size_t output_size = 0;
-
-    // Return to the line start, redraw its contents, and clear any stale suffix.
-    output[output_size++] = '\r';
-    memcpy(&output[output_size], m_line, m_line_size);
-    output_size += m_line_size;
-    output[output_size++] = TERMINAL_ESCAPE_CHARACTER;
-    output[output_size++] = TERMINAL_CSI_SEQUENCE_START;
-    output[output_size++] = TERMINAL_CSI_ERASE_LINE;
-
-    // Restore the cursor from the line end to its logical position.
-    uint8_t cursor_move_sequence[8];
-    size_t cursor_move_sequence_size = create_cursor_move_sequence(
-        cursor_move_sequence,
-        count_characters(m_cursor_position, m_line_size),
-        TERMINAL_CSI_CURSOR_BACKWARD);
-    memcpy(&output[output_size], cursor_move_sequence, cursor_move_sequence_size);
-    output_size += cursor_move_sequence_size;
-
-    m_line_refresh_pending = !m_output_handler(output, output_size);
 }
 
 // Remove the character before the cursor.
@@ -199,6 +172,67 @@ void editor_move_end(void) {
     send_cursor_move(distance, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
+// Redraw the line and restore the cursor, retaining failed updates for retry.
+void editor_refresh_line(void) {
+    if (!m_line_refresh_pending || m_output_handler == NULL) return;
+
+    uint8_t output[USB_TERMINAL_LINE_BUFFER_SIZE + 16];
+    size_t output_size = 0;
+
+    // Return to the line start, redraw its contents, and clear any stale suffix.
+    output[output_size++] = '\r';
+    memcpy(&output[output_size], m_line, m_line_size);
+    output_size += m_line_size;
+    output[output_size++] = TERMINAL_ESCAPE_CHARACTER;
+    output[output_size++] = TERMINAL_CSI_SEQUENCE_START;
+    output[output_size++] = TERMINAL_CSI_ERASE_LINE;
+
+    // Restore the cursor from the line end to its logical position.
+    uint8_t cursor_move_sequence[8];
+    size_t cursor_move_sequence_size = create_cursor_move_sequence(
+        cursor_move_sequence,
+        count_characters(m_cursor_position, m_line_size),
+        TERMINAL_CSI_CURSOR_BACKWARD);
+    memcpy(&output[output_size], cursor_move_sequence, cursor_move_sequence_size);
+    output_size += cursor_move_sequence_size;
+
+    m_line_refresh_pending = !m_output_handler(output, output_size);
+}
+
+// Return the byte length of the UTF-8 character next to the cursor.
+static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction) {
+    size_t position = cursor;
+
+    if (direction == CHAR_DIRECTION_LEFT) position--;
+
+    // A UTF-8 character has at most three continuation bytes.
+    for (uint8_t i = 0; i < 3; i++) {
+        if (((uint8_t)buffer[position] & 0xC0) != 0x80) break;
+
+        if (direction == CHAR_DIRECTION_LEFT) position--;
+        else position++;
+    }
+
+    uint8_t first_byte = (uint8_t)buffer[position];
+
+    if ((first_byte & 0x80) == 0) return 1;
+    if ((first_byte & 0xE0) == 0xC0) return 2;
+    if ((first_byte & 0xF0) == 0xE0) return 3;
+    return 4;
+}
+
+// Count UTF-8 characters in a byte range for terminal cursor movement.
+static size_t count_characters(size_t start, size_t end) {
+    size_t count = 0;
+
+    while (start < end) {
+        start += get_neighbour_char_size(m_line, start, CHAR_DIRECTION_RIGHT);
+        count++;
+    }
+
+    return count;
+}
+
 // Create an ANSI CSI sequence for relative cursor movement.
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction) {
     if (count == 0) return 0;
@@ -234,4 +268,3 @@ static void send_cursor_move(size_t count, uint8_t direction) {
         !m_output_handler(cursor_move_sequence, cursor_move_sequence_size))
         m_line_refresh_pending = true;
 }
-
