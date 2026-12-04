@@ -6,16 +6,20 @@
 #include "line_editor.h"
 #include "terminal_escape.h"
 
+// Internal representation of the terminal line.
 static char m_line[USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_line_size;
 static size_t m_cursor_position;
+
+// Indicates that the terminal line needs a full refresh.
 static bool m_line_refresh_pending;
+
+// USB port output handler.
 static line_editor_output_handler_t m_output_handler;
 
 #define CHAR_DIRECTION_LEFT  (-1)
 #define CHAR_DIRECTION_RIGHT (1)
 
-// Internal function declarations.
 static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction);
 static size_t count_characters(size_t start, size_t end);
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
