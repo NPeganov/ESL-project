@@ -5,9 +5,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// Buffer size includes the terminating '\0'.
 #define USB_TERMINAL_LINE_BUFFER_SIZE 512
 
-// Writes data to the terminal.
+// Returns true when the data has been accepted for output.
 typedef bool (*line_editor_output_handler_t)(
     uint8_t const * data,
     size_t size);

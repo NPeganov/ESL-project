@@ -31,7 +31,7 @@ bool editor_init(line_editor_output_handler_t output_handler) {
     return true;
 }
 
-// Clear editor state after a completed input line.
+// Clears the editable line and resets the cursor and display state.
 void editor_reset(void) {
     m_line[0] = '\0';
     m_line_size = 0;
@@ -39,12 +39,12 @@ void editor_reset(void) {
     m_line_refresh_pending = false;
 }
 
-// Returns the current editable line.
+// Returns a pointer to the editor's internal line buffer.
 char const * editor_get_line(void) {
     return m_line;
 }
 
-// Replaces the current line and places the cursor at its end.
+// Copies a new line into the editor and places the cursor at its end.
 bool editor_set_line(char const * line) {
     if (line == NULL) return false;
 
@@ -59,7 +59,7 @@ bool editor_set_line(char const * line) {
     return true;
 }
 
-// Insert one byte at the cursor, preserving the text to its right.
+// Inserts one byte at the cursor. A UTF-8 character may require multiple calls.
 bool editor_insert_byte(uint8_t byte) {
     if (m_line_size >= sizeof(m_line) - 1) return false;
 
@@ -75,7 +75,7 @@ bool editor_insert_byte(uint8_t byte) {
     return true;
 }
 
-// Remove the character before the cursor.
+// Removes the UTF-8 character before the cursor.
 void editor_handle_backspace(void) {
     if (m_cursor_position == 0) return;
 
@@ -90,7 +90,7 @@ void editor_handle_backspace(void) {
     m_line_refresh_pending = true;
 }
 
-// Remove the character at the cursor.
+// Removes the UTF-8 character at the cursor.
 void editor_handle_delete(void) {
     if (m_cursor_position >= m_line_size) return;
 
@@ -104,7 +104,7 @@ void editor_handle_delete(void) {
     m_line_refresh_pending = true;
 }
 
-// Move one character to the left.
+// Moves the cursor one UTF-8 character to the left.
 void editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
@@ -112,7 +112,7 @@ void editor_move_left(void) {
     send_cursor_move(1, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
-// Move one character to the right.
+// Moves the cursor one UTF-8 character to the right.
 void editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
@@ -120,7 +120,7 @@ void editor_move_right(void) {
     send_cursor_move(1, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
-// Move to the beginning of the line.
+// Moves the cursor to the beginning of the line.
 void editor_move_home(void) {
     if (m_cursor_position == 0) return;
 
@@ -129,7 +129,7 @@ void editor_move_home(void) {
     send_cursor_move(distance, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
-// Move to the end of the line.
+// Moves the cursor to the end of the line.
 void editor_move_end(void) {
     if (m_cursor_position == m_line_size) return;
 
@@ -138,7 +138,7 @@ void editor_move_end(void) {
     send_cursor_move(distance, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
-// Redraw the line and restore the cursor, retaining failed updates for retry.
+// Redraws the line when needed and retains failed updates for retry.
 void editor_refresh_line(void) {
     if (!m_line_refresh_pending || m_output_handler == NULL) return;
 
@@ -165,7 +165,8 @@ void editor_refresh_line(void) {
     m_line_refresh_pending = !m_output_handler(output, output_size);
 }
 
-// Return the byte length of the UTF-8 character next to the cursor.
+// Returns the byte length of the UTF-8 character next to the cursor.
+// Assumes valid UTF-8 input; it does not validate the byte sequence.
 static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction) {
     size_t position = cursor;
 
@@ -187,7 +188,7 @@ static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_
     return 4;
 }
 
-// Count UTF-8 characters in a byte range for terminal cursor movement.
+// Counts UTF-8 characters in the byte range [start, end).
 static size_t count_characters(size_t start, size_t end) {
     size_t count = 0;
 
@@ -199,7 +200,7 @@ static size_t count_characters(size_t start, size_t end) {
     return count;
 }
 
-// Create an ANSI CSI sequence for relative cursor movement.
+// Creates an ANSI CSI sequence for relative cursor movement.
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction) {
     if (count == 0) return 0;
 
@@ -220,8 +221,9 @@ static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_
     return output_size;
 }
 
-// Send a relative cursor movement unless a full redraw is still pending.
+// Sends relative cursor movement unless a full line refresh is pending.
 static void send_cursor_move(size_t count, uint8_t direction) {
+    // The pending full refresh will also restore the cursor to its new position.
     if (m_line_refresh_pending) return;
 
     uint8_t cursor_move_sequence[8];
