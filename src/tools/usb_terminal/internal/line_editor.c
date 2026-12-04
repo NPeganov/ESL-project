@@ -110,7 +110,7 @@ bool editor_insert(uint8_t data) {
 }
 
 // Redraw the line and restore the cursor, retaining failed updates for retry.
-void editor_process(void) {
+void editor_refresh_line(void) {
     if (!m_display_update_pending || m_output_handler == NULL) return;
 
     uint8_t output[USB_TERMINAL_LINE_BUFFER_SIZE + 16];

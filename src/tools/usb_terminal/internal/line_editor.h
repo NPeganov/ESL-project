@@ -32,6 +32,6 @@ void editor_move_home(void);
 void editor_move_end(void);
 
 // Processes pending display updates.
-void editor_process(void);
+void editor_refresh_line(void);
 
 #endif
