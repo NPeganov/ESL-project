@@ -25,7 +25,6 @@ typedef void (*control_decoder_handler_t)(
 typedef struct {
     uint8_t state;
     uint16_t parameter;
-    bool parameter_present;
     bool parameter_invalid;
     control_decoder_handler_t handler;
 } control_decoder_t;

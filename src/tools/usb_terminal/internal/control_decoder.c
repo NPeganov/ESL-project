@@ -21,7 +21,6 @@ static void report_csi_event(control_decoder_t * decoder, uint8_t final_byte);
 static void reset_decoder(control_decoder_t * decoder) {
     decoder->state = CONTROL_DECODER_STATE_NORMAL;
     decoder->parameter = 0;
-    decoder->parameter_present = false;
     decoder->parameter_invalid = false;
 }
 
@@ -91,8 +90,6 @@ static void process_non_esc_byte(control_decoder_t * decoder, uint8_t data) {
 static void process_csi_byte(control_decoder_t * decoder, uint8_t byte) {
     // Check whether the received character is a decimal digit.
     if (isdigit((unsigned char)byte)) {
-        decoder->parameter_present = true;
-
         // Append the received decimal digit to the parameter.
         uint32_t parameter =
             (uint32_t)decoder->parameter * 10 + byte - '0';
