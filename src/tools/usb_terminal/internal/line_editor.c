@@ -145,7 +145,7 @@ void editor_refresh_line(void) {
     uint8_t output[USB_TERMINAL_LINE_BUFFER_SIZE + 16];
     size_t output_size = 0;
 
-    // Return to the line start, redraw its contents, and clear any stale suffix.
+    // Return to the line start, redraw its contents, and erase the remaining line.
     output[output_size++] = '\r';
     memcpy(&output[output_size], m_line, m_line_size);
     output_size += m_line_size;
