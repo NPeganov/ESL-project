@@ -11,11 +11,8 @@ static char m_line[USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_line_size;
 static size_t m_cursor_position;
 
-// Indicates that the terminal line needs a full refresh.
-static bool m_line_refresh_pending;
-
-// USB port output handler.
-static line_editor_output_handler_t m_output_handler;
+static bool m_line_refresh_pending; // Indicates that the terminal line needs a full refresh.
+static line_editor_output_handler_t m_output_handler; // USB port output handler.
 
 #define CHAR_DIRECTION_LEFT  (-1)
 #define CHAR_DIRECTION_RIGHT (1)
