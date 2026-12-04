@@ -26,13 +26,13 @@ typedef struct {
     uint8_t state;
     uint16_t parameter;
     bool parameter_invalid;
-    control_decoder_handler_t handler;
+    control_decoder_handler_t input_handler;
 } control_decoder_t;
 
-// Initializes the control decoder and registers its event handler.
+// Initializes the control decoder and registers its input handler.
 bool control_decoder_init(
     control_decoder_t * decoder,
-    control_decoder_handler_t handler);
+    control_decoder_handler_t input_handler);
 
 // Processes raw input bytes, preserving escape-sequence state between calls.
 void control_decoder_parse(
