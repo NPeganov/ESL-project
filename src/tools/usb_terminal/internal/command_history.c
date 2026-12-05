@@ -14,7 +14,6 @@ static size_t m_navigation_position; // Position relative to the newest command;
 static char m_saved_line[USB_TERMINAL_LINE_BUFFER_SIZE]; // Line saved when history navigation starts.
 static bool m_navigation_active; // Indicates whether history navigation is active.
 
-// Internal function declarations.
 static size_t get_command_index(size_t navigation_position);
 
 // Resets the command history and navigation state.
