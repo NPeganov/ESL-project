@@ -12,7 +12,6 @@ typedef enum {
     DECODER_STATE_CSI
 } control_decoder_state_t;
 
-static void process_non_esc_byte(control_decoder_t * decoder, uint8_t data);
 static void process_csi_byte(control_decoder_t * decoder, uint8_t byte);
 static void report_csi_event(control_decoder_t * decoder, uint8_t final_byte);
 
@@ -66,8 +65,8 @@ void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, si
             // ESC starts an escape sequence: 0x1B.
             if (received_byte == TERMINAL_ESCAPE_CHARACTER) {
                 decoder->state = DECODER_STATE_ESCAPE;
-            // Any other byte is ordinary input: e.g. 'a' (0x61).
-            } else process_non_esc_byte(decoder, received_byte);
+            // Backspace and Delete are reported as one control event.
+            } else decoder->input_handler(CONTROL_BACKSPACE, NULL, 0);
         // After ESC, '[' (0x5B) starts a CSI sequence.
         } else if (decoder->state == DECODER_STATE_ESCAPE) {
             if (received_byte == TERMINAL_CSI_SEQUENCE_START) {
@@ -79,7 +78,10 @@ void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, si
             // Any other byte cancels the escape sequence and is ordinary input: e.g. 'a' (0x61).
             } else {
                 reset_decoder(decoder);
-                process_non_esc_byte(decoder, received_byte);
+                if (received_byte == TERMINAL_BS_CHARACTER ||
+                    received_byte == TERMINAL_DEL_CHARACTER) {
+                    decoder->input_handler(CONTROL_BACKSPACE, NULL, 0);
+                } else decoder->input_handler(CONTROL_DATA, &received_byte, 1);
             }
         // CSI processing: e.g. 'D' (0x44) in ESC [ D.
         } else if (decoder->state == DECODER_STATE_CSI) {
@@ -96,16 +98,6 @@ void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, si
     // Flush the final ordinary data block.
     if (data_size > 0)
         decoder->input_handler(CONTROL_DATA, &data[data_start], data_size);
-}
-
-// Process bytes that are not part of an ESC sequence.
-static void process_non_esc_byte(control_decoder_t * decoder, uint8_t data) {
-    if (data == TERMINAL_BS_CHARACTER || data == TERMINAL_DEL_CHARACTER) {
-        decoder->input_handler(CONTROL_BACKSPACE, NULL, 0);
-        return;
-    }
-
-    decoder->input_handler(CONTROL_DATA, &data, 1);
 }
 
 // Parse CSI parameters and dispatch only the supported key sequences.
