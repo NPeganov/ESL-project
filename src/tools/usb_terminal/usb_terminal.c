@@ -17,7 +17,7 @@ static eol_detector_t m_eol_detector;
 static control_decoder_t m_control_decoder;
 
 static void receive(uint8_t const * data, size_t size);
-static void process_input_event(control_decoder_event_t event, uint8_t data);
+static void process_input_event(control_decoder_event_t event, uint8_t const * data, size_t size);
 static void process_detected_data(uint8_t const * data, size_t size);
 static void process_detected_eol(void);
 static void complete_line(void);
@@ -53,12 +53,12 @@ static void receive(uint8_t const * data, size_t size) {
 }
 
 // Flush pending text before applying a non-character key event.
-static void process_input_event(control_decoder_event_t event, uint8_t data) {
+static void process_input_event(control_decoder_event_t event, uint8_t const * data, size_t size) {
     if (event != CONTROL_DATA) editor_refresh_line();
 
     switch (event) {
         case CONTROL_DATA:
-            eol_detector_process(&m_eol_detector, &data, 1);
+            eol_detector_process(&m_eol_detector, data, size);
             break;
 
         case CONTROL_BACKSPACE:

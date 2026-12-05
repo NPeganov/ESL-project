@@ -17,10 +17,11 @@ typedef enum {
     CONTROL_END
 } control_decoder_event_t;
 
-// Receives one ordinary byte or one recognized key event.
+// Receives ordinary data blocks or individual recognized key events.
 typedef void (*control_decoder_handler_t)(
     control_decoder_event_t event,
-    uint8_t data);
+    uint8_t const * data,
+    size_t size);
 
 typedef struct {
     uint8_t state;

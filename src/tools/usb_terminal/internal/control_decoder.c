@@ -39,8 +39,27 @@ bool control_decoder_init(
 void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, size_t size) {
     if (decoder == NULL || decoder->input_handler == NULL || data == NULL) return;
 
+    size_t data_start = 0;
+    size_t data_size = 0;
+
     for (size_t i = 0; i < size; i++) {
         uint8_t received_byte = data[i];
+
+        // Collect consecutive ordinary bytes into one callback.
+        if (decoder->state == DECODER_STATE_NORMAL &&
+            received_byte != TERMINAL_ESCAPE_CHARACTER &&
+            received_byte != TERMINAL_BS_CHARACTER &&
+            received_byte != TERMINAL_DEL_CHARACTER) {
+            if (data_size == 0) data_start = i;
+            data_size++;
+            continue;
+        }
+
+        // Flush ordinary data before processing a control character.
+        if (data_size > 0) {
+            decoder->input_handler(CONTROL_DATA, &data[data_start], data_size);
+            data_size = 0;
+        }
 
         // Normal input: e.g. 'a' (0x61).
         if (decoder->state == DECODER_STATE_NORMAL) {
@@ -73,16 +92,20 @@ void control_decoder_parse(control_decoder_t * decoder, uint8_t const * data, si
             }
         }
     }
+
+    // Flush the final ordinary data block.
+    if (data_size > 0)
+        decoder->input_handler(CONTROL_DATA, &data[data_start], data_size);
 }
 
 // Process bytes that are not part of an ESC sequence.
 static void process_non_esc_byte(control_decoder_t * decoder, uint8_t data) {
     if (data == TERMINAL_BS_CHARACTER || data == TERMINAL_DEL_CHARACTER) {
-        decoder->input_handler(CONTROL_BACKSPACE, 0);
+        decoder->input_handler(CONTROL_BACKSPACE, NULL, 0);
         return;
     }
 
-    decoder->input_handler(CONTROL_DATA, data);
+    decoder->input_handler(CONTROL_DATA, &data, 1);
 }
 
 // Parse CSI parameters and dispatch only the supported key sequences.
@@ -108,21 +131,21 @@ static void process_csi_byte(control_decoder_t * decoder, uint8_t byte) {
 static void report_csi_event(control_decoder_t * decoder, uint8_t final_byte) {
     switch (final_byte) {
         case TERMINAL_CSI_CURSOR_UP:
-            decoder->input_handler(CONTROL_UP, 0); break;
+            decoder->input_handler(CONTROL_UP, NULL, 0); break;
         case TERMINAL_CSI_CURSOR_DOWN:
-            decoder->input_handler(CONTROL_DOWN, 0); break;
+            decoder->input_handler(CONTROL_DOWN, NULL, 0); break;
         case TERMINAL_CSI_CURSOR_FORWARD:
-            decoder->input_handler(CONTROL_RIGHT, 0); break;
+            decoder->input_handler(CONTROL_RIGHT, NULL, 0); break;
         case TERMINAL_CSI_CURSOR_BACKWARD:
-            decoder->input_handler(CONTROL_LEFT, 0); break;
+            decoder->input_handler(CONTROL_LEFT, NULL, 0); break;
         case TERMINAL_CSI_CURSOR_HOME:
-            decoder->input_handler(CONTROL_HOME, 0); break;
+            decoder->input_handler(CONTROL_HOME, NULL, 0); break;
         case TERMINAL_CSI_CURSOR_END:
-            decoder->input_handler(CONTROL_END, 0); break;
+            decoder->input_handler(CONTROL_END, NULL, 0); break;
         case TERMINAL_CSI_DELETE_FINAL_BYTE:
             switch (decoder->parameter) {
                 case TERMINAL_CSI_INSERT_PARAMETER: break; // INSERT is not supported.
-                case TERMINAL_CSI_DELETE_PARAMETER: decoder->input_handler(CONTROL_DELETE, 0); break;
+                case TERMINAL_CSI_DELETE_PARAMETER: decoder->input_handler(CONTROL_DELETE, NULL, 0); break;
                 default: break;
             } break;
         default: break;
