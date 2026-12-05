@@ -83,22 +83,20 @@ static void process_input_event(control_decoder_event_t event, uint8_t data) {
             editor_move_end();
             break;
 
-        case CONTROL_UP: {
+        case CONTROL_UP:
             char const * previous_command =
                 history_previous(editor_get_line());
 
             if (previous_command != NULL)
                 editor_set_line(previous_command);
             break;
-        }
 
-        case CONTROL_DOWN: {
+        case CONTROL_DOWN:
             char const * next_command = history_next();
 
             if (next_command != NULL)
                 editor_set_line(next_command);
             break;
-        }
     }
 }
 
