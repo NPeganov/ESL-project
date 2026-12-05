@@ -46,9 +46,7 @@ void history_add(char const * command) {
         command_idx = m_oldest_command_idx;
         m_oldest_command_idx = (m_oldest_command_idx + 1)
             % COMMAND_HISTORY_MAX_COMMANDS;
-    } else {
-        m_command_count++;
-    }
+    } else m_command_count = m_command_count + 1;
 
     memcpy(m_commands[command_idx], command, command_size + 1);
 }
