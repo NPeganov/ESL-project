@@ -39,13 +39,15 @@ void history_add(char const * command) {
     }
 
     // Append at the next free position or replace the oldest entry.
-    size_t command_idx = (m_oldest_command_idx + m_command_count)
-        % COMMAND_HISTORY_MAX_COMMANDS;
+    size_t command_idx = m_oldest_command_idx + m_command_count;
+    if (command_idx >= COMMAND_HISTORY_MAX_COMMANDS)
+        command_idx -= COMMAND_HISTORY_MAX_COMMANDS;
 
     if (m_command_count == COMMAND_HISTORY_MAX_COMMANDS) {
         command_idx = m_oldest_command_idx;
-        m_oldest_command_idx = (m_oldest_command_idx + 1)
-            % COMMAND_HISTORY_MAX_COMMANDS;
+        m_oldest_command_idx++;
+        if (m_oldest_command_idx == COMMAND_HISTORY_MAX_COMMANDS)
+            m_oldest_command_idx = 0;
     } else m_command_count = m_command_count + 1;
 
     memcpy(m_commands[command_idx], command, command_size + 1);
