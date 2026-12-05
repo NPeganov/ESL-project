@@ -5,7 +5,6 @@
 
 #include "eol_detector.h"
 
-// Internal function declarations.
 static void process_received_byte(eol_detector_t * detector, uint8_t received_byte);
 static size_t find_eol_prefix_suffix_size(eol_detector_t const * detector);
 static void report_data(eol_detector_t * detector, size_t data_size);
@@ -14,9 +13,11 @@ static void report_data(eol_detector_t * detector, size_t data_size);
 bool eol_detector_init(
     eol_detector_t * detector,
     char const * line_ending,
-    eol_detector_handler_t result_handler) {
+    eol_detector_data_handler_t data_handler,
+    eol_detector_eol_handler_t eol_handler) {
     // Reject missing arguments before accessing the detector or line ending.
-    if (detector == NULL || line_ending == NULL || result_handler == NULL) return false;
+    if (detector == NULL || line_ending == NULL ||
+        data_handler == NULL || eol_handler == NULL) return false;
 
     // Ensure the line ending fits into the detector's fixed-size buffer.
     size_t line_ending_size = strlen(line_ending);
@@ -26,7 +27,8 @@ bool eol_detector_init(
     memcpy(detector->line_ending, line_ending, line_ending_size);
     detector->line_ending_size = line_ending_size;
     detector->eol_candidate_size = 0;
-    detector->result_handler = result_handler;
+    detector->data_handler = data_handler;
+    detector->eol_handler = eol_handler;
 
     return true;
 }
@@ -55,7 +57,7 @@ static void process_received_byte(eol_detector_t * detector, uint8_t received_by
                detector->eol_candidate_size) == 0) {
         // Report the complete line ending and clear the pending candidate.
         if (detector->eol_candidate_size == detector->line_ending_size) {
-            detector->result_handler(EOL_DETECTOR_EOL, NULL, 0);
+            detector->eol_handler();
             detector->eol_candidate_size = 0;
         }
         return;
@@ -88,7 +90,7 @@ static void report_data(eol_detector_t * detector, size_t data_size) {
     if (data_size == 0) return;
 
     // Deliver confirmed data before modifying the candidate buffer.
-    detector->result_handler(EOL_DETECTOR_DATA, detector->eol_candidate, data_size);
+    detector->data_handler(detector->eol_candidate, data_size);
 
     // Remove reported bytes and move the possible line-ending prefix to the beginning.
     detector->eol_candidate_size -= data_size;

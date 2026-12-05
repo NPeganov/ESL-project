@@ -16,16 +16,20 @@ static usb_terminal_line_handler_t m_line_handler;
 static eol_detector_t m_eol_detector;
 static control_decoder_t m_control_decoder;
 
-// Internal function declarations.
 static void receive(uint8_t const * data, size_t size);
 static void process_input_event(control_decoder_event_t event, uint8_t data);
-static void process_detected_data(eol_detector_result_t result, uint8_t const * data, size_t size);
+static void process_detected_data(uint8_t const * data, size_t size);
+static void process_detected_eol(void);
 static void complete_line(void);
 
 // Initialize control decoding, line editing, history, and the USB port.
 bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * line_ending) {
     if (line_handler == NULL || line_ending == NULL) return false;
-    if (!eol_detector_init(&m_eol_detector, line_ending, process_detected_data)) return false;
+    if (!eol_detector_init(
+            &m_eol_detector,
+            line_ending,
+            process_detected_data,
+            process_detected_eol)) return false;
     if (!control_decoder_init(&m_control_decoder, process_input_event)) return false;
     if (!editor_init(usb_terminal_write)) return false;
 
@@ -100,24 +104,11 @@ static void process_input_event(control_decoder_event_t event, uint8_t data) {
     }
 }
 
-// Process ordinary bytes and completed line endings reported by the EOL detector.
-static void process_detected_data(
-    eol_detector_result_t result,
-    uint8_t const * data,
-    size_t size) {
-    if (result == EOL_DETECTOR_EOL) {
-        editor_refresh_line();
-        usb_terminal_write(
-            (uint8_t const *)USB_TERMINAL_EOL_CRLF,
-            sizeof(USB_TERMINAL_EOL_CRLF) - 1);
-        complete_line();
-        return;
-    }
-
+// Insert ordinary bytes and continue echoing them after the line becomes invalid.
+static void process_detected_data(uint8_t const * data, size_t size) {
     // Editing a line after history navigation starts a new navigation session.
     history_reset_navigation();
 
-    // Insert valid characters; continue echoing bytes after the line becomes invalid.
     for (size_t i = 0; i < size; i++) {
         if (m_line_error == USB_TERMINAL_LINE_OK && data[i] != '\0') {
             if (!editor_insert_byte(data[i])) {
@@ -133,6 +124,15 @@ static void process_detected_data(
             usb_terminal_write(&data[i], 1);
         }
     }
+}
+
+// Echo the line ending and report the completed input line.
+static void process_detected_eol(void) {
+    editor_refresh_line();
+    usb_terminal_write(
+        (uint8_t const *)USB_TERMINAL_EOL_CRLF,
+        sizeof(USB_TERMINAL_EOL_CRLF) - 1);
+    complete_line();
 }
 
 // Report the completed line and retain its contents for the duration of the callback.
