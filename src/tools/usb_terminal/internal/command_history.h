@@ -1,7 +1,6 @@
 #ifndef _COMMAND_HISTORY_H_
 #define _COMMAND_HISTORY_H_
 
-
 // Initializes the command history and clears all stored commands.
 void history_init(void);
 
