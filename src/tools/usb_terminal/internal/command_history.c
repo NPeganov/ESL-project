@@ -16,21 +16,21 @@ static bool m_navigation_active;
 static size_t get_command_index(size_t navigation_position);
 
 // Clears the stored commands and resets history navigation.
-void command_history_init(void) {
+void history_init(void) {
     m_oldest_command_idx = 0;
     m_command_count = 0;
-    command_history_reset_navigation();
+    history_reset_navigation();
 }
 
 // Adds a command to the history, discarding the oldest command when full.
-void command_history_add(char const * command) {
+void history_add(char const * command) {
     if (command == NULL) return;
 
     size_t command_size = strlen(command);
     if (command_size == 0 || command_size >= USB_TERMINAL_LINE_BUFFER_SIZE) return;
 
     // A new command ends any navigation session, even when it is a duplicate.
-    command_history_reset_navigation();
+    history_reset_navigation();
 
     // Avoid storing the same command twice in succession.
     if (m_command_count > 0) {
@@ -53,8 +53,8 @@ void command_history_add(char const * command) {
     memcpy(m_commands[command_idx], command, command_size + 1);
 }
 
-// Returns the previous command, preserving the unfinished line for navigation back.
-char const * command_history_previous(char const * current_line) {
+// Returns the previous command, preserving the unfinished line for navigation.
+char const * history_previous(char const * current_line) {
     if (m_command_count == 0 || current_line == NULL) return NULL;
 
     // Save the current line only when starting a new navigation session.
@@ -75,7 +75,7 @@ char const * command_history_previous(char const * current_line) {
 }
 
 // Returns newer commands and finally restores the line saved before navigation.
-char const * command_history_next(void) {
+char const * history_next(void) {
     if (!m_navigation_active) return NULL;
 
     // Move toward newer commands while still inside the stored history.
@@ -92,7 +92,7 @@ char const * command_history_next(void) {
 }
 
 // Ends the current history navigation session.
-void command_history_reset_navigation(void) {
+void history_reset_navigation(void) {
     m_navigation_position = 0;
     m_navigation_active = false;
 }

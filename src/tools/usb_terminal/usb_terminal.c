@@ -29,7 +29,7 @@ bool usb_terminal_init(usb_terminal_line_handler_t line_handler, char const * li
     if (!control_decoder_init(&m_control_decoder, process_input_event)) return false;
     if (!editor_init(usb_terminal_write)) return false;
 
-    command_history_init();
+    history_init();
     m_line_handler = line_handler;
     m_line_error = USB_TERMINAL_LINE_OK;
 
@@ -58,38 +58,38 @@ static void process_input_event(control_decoder_event_t event, uint8_t data) {
             break;
 
         case CONTROL_BACKSPACE:
-            command_history_reset_navigation();
+            history_reset_navigation();
             editor_handle_backspace();
             break;
 
         case CONTROL_DELETE:
-            command_history_reset_navigation();
+            history_reset_navigation();
             editor_handle_delete();
             break;
 
         case CONTROL_LEFT:
-            command_history_reset_navigation();
+            history_reset_navigation();
             editor_move_left();
             break;
 
         case CONTROL_RIGHT:
-            command_history_reset_navigation();
+            history_reset_navigation();
             editor_move_right();
             break;
 
         case CONTROL_HOME:
-            command_history_reset_navigation();
+            history_reset_navigation();
             editor_move_home();
             break;
 
         case CONTROL_END:
-            command_history_reset_navigation();
+            history_reset_navigation();
             editor_move_end();
             break;
 
         case CONTROL_UP: {
             char const * previous_command =
-                command_history_previous(editor_get_line());
+                history_previous(editor_get_line());
 
             if (previous_command != NULL)
                 editor_set_line(previous_command);
@@ -97,7 +97,7 @@ static void process_input_event(control_decoder_event_t event, uint8_t data) {
         }
 
         case CONTROL_DOWN: {
-            char const * next_command = command_history_next();
+            char const * next_command = history_next();
 
             if (next_command != NULL)
                 editor_set_line(next_command);
@@ -121,7 +121,7 @@ static void process_detected_data(
     }
 
     // Editing a line after history navigation starts a new navigation session.
-    command_history_reset_navigation();
+    history_reset_navigation();
 
     // Insert valid characters; continue echoing bytes after the line becomes invalid.
     for (size_t i = 0; i < size; i++) {
@@ -148,11 +148,11 @@ static void complete_line(void) {
 
     if (result == USB_TERMINAL_LINE_OK) {
         line = editor_get_line();
-        if (line[0] != '\0') command_history_add(line);
+        if (line[0] != '\0') history_add(line);
     }
 
     m_line_error = USB_TERMINAL_LINE_OK;
-    command_history_reset_navigation();
+    history_reset_navigation();
     m_line_handler(result, line);
     editor_reset();
 }
