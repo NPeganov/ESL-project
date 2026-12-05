@@ -8,23 +8,23 @@
 #include "line_editor.h"
 
 static char m_commands[HISTORY_MAX_COMMANDS][USB_TERMINAL_LINE_BUFFER_SIZE];
-static size_t m_oldest_command_idx;
-static size_t m_command_count;
-static size_t m_navigation_position;
-static char m_saved_line[USB_TERMINAL_LINE_BUFFER_SIZE];
-static bool m_navigation_active;
+static size_t m_oldest_command_idx; // Index of the oldest stored command.
+static size_t m_command_count; // Number of stored commands.
+static size_t m_navigation_position; // Position relative to the newest command; 0 means the saved line.
+static char m_saved_line[USB_TERMINAL_LINE_BUFFER_SIZE]; // Line saved when history navigation starts.
+static bool m_navigation_active; // Indicates whether history navigation is active.
 
 // Internal function declarations.
 static size_t get_command_index(size_t navigation_position);
 
-// Clears the stored commands and resets history navigation.
+// Resets the command history and navigation state.
 void history_init(void) {
     m_oldest_command_idx = 0;
     m_command_count = 0;
     history_reset_navigation();
 }
 
-// Adds a command to the history, discarding the oldest command when full.
+// Adds a command, discarding the oldest one when the history is full.
 void history_add(char const * command) {
     if (command == NULL) return;
 
@@ -55,7 +55,7 @@ void history_add(char const * command) {
     memcpy(m_commands[command_idx], command, command_size + 1);
 }
 
-// Returns the previous command, preserving the unfinished line for navigation.
+// Returns an older command, saving the current line when navigation starts.
 char const * history_previous(char const * current_line) {
     if (m_command_count == 0 || current_line == NULL) return NULL;
 
@@ -76,7 +76,7 @@ char const * history_previous(char const * current_line) {
     return m_commands[get_command_index(m_navigation_position)];
 }
 
-// Returns newer commands and finally restores the line saved before navigation.
+// Returns a newer command or restores the line saved before navigation.
 char const * history_next(void) {
     char const * command = NULL;
 
@@ -96,13 +96,13 @@ char const * history_next(void) {
     return command;
 }
 
-// Ends the current history navigation session.
+// Ends history navigation without clearing stored commands.
 void history_reset_navigation(void) {
     m_navigation_position = 0;
     m_navigation_active = false;
 }
 
-// Convert a one-based navigation position into the corresponding ring-buffer index.
+// Returns the array index of a command at the given position, counting backward from the newest command.
 static size_t get_command_index(size_t navigation_position) {
     size_t command_idx = m_oldest_command_idx + m_command_count - navigation_position;
 

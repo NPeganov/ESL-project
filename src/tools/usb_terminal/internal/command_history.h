@@ -1,19 +1,19 @@
 #ifndef _COMMAND_HISTORY_H_
 #define _COMMAND_HISTORY_H_
 
-// Initializes the command history and clears all stored commands.
+// Resets the command history and navigation state.
 void history_init(void);
 
-// Adds a non-empty command unless it duplicates the most recent command.
+// Adds a command unless it is empty or duplicates the most recent command.
 void history_add(char const * command);
 
-// Returns the previous command, saving the current line when navigation begins.
+// Returns an older command, saving the current line when navigation starts.
 char const * history_previous(char const * current_line);
 
-// Returns the next command or the saved current line when leaving the history.
+// Returns a newer command or restores the line saved before navigation.
 char const * history_next(void);
 
-// Ends history navigation without clearing the stored commands.
+// Ends history navigation without clearing stored commands.
 void history_reset_navigation(void);
 
 #endif
