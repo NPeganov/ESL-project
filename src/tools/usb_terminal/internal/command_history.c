@@ -3,9 +3,9 @@
 #include <string.h>
 
 #include "command_history.h"
+#include "line_editor.h"
 
 #define HISTORY_MAX_COMMANDS 10
-#include "line_editor.h"
 
 static char m_commands[HISTORY_MAX_COMMANDS][USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_oldest_command_idx; // Index of the oldest stored command.
