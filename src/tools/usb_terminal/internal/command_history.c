@@ -97,6 +97,10 @@ void history_reset_navigation(void) {
 
 // Convert a one-based navigation position into the corresponding ring-buffer index.
 static size_t get_command_index(size_t navigation_position) {
-    return (m_oldest_command_idx + m_command_count - navigation_position)
-        % COMMAND_HISTORY_MAX_COMMANDS;
+    size_t command_idx = m_oldest_command_idx + m_command_count - navigation_position;
+
+    if (command_idx >= COMMAND_HISTORY_MAX_COMMANDS)
+        command_idx -= COMMAND_HISTORY_MAX_COMMANDS;
+
+    return command_idx;
 }
