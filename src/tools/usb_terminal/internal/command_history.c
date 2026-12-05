@@ -3,9 +3,11 @@
 #include <string.h>
 
 #include "command_history.h"
+
+#define HISTORY_MAX_COMMANDS 10
 #include "line_editor.h"
 
-static char m_commands[COMMAND_HISTORY_MAX_COMMANDS][USB_TERMINAL_LINE_BUFFER_SIZE];
+static char m_commands[HISTORY_MAX_COMMANDS][USB_TERMINAL_LINE_BUFFER_SIZE];
 static size_t m_oldest_command_idx;
 static size_t m_command_count;
 static size_t m_navigation_position;
@@ -40,13 +42,13 @@ void history_add(char const * command) {
 
     // Append at the next free position or replace the oldest entry.
     size_t command_idx = m_oldest_command_idx + m_command_count;
-    if (command_idx >= COMMAND_HISTORY_MAX_COMMANDS)
-        command_idx -= COMMAND_HISTORY_MAX_COMMANDS;
+    if (command_idx >= HISTORY_MAX_COMMANDS)
+        command_idx -= HISTORY_MAX_COMMANDS;
 
-    if (m_command_count == COMMAND_HISTORY_MAX_COMMANDS) {
+    if (m_command_count == HISTORY_MAX_COMMANDS) {
         command_idx = m_oldest_command_idx;
         m_oldest_command_idx++;
-        if (m_oldest_command_idx == COMMAND_HISTORY_MAX_COMMANDS)
+        if (m_oldest_command_idx == HISTORY_MAX_COMMANDS)
             m_oldest_command_idx = 0;
     } else m_command_count = m_command_count + 1;
 
@@ -101,8 +103,8 @@ void history_reset_navigation(void) {
 static size_t get_command_index(size_t navigation_position) {
     size_t command_idx = m_oldest_command_idx + m_command_count - navigation_position;
 
-    if (command_idx >= COMMAND_HISTORY_MAX_COMMANDS)
-        command_idx -= COMMAND_HISTORY_MAX_COMMANDS;
+    if (command_idx >= HISTORY_MAX_COMMANDS)
+        command_idx -= HISTORY_MAX_COMMANDS;
 
     return command_idx;
 }
