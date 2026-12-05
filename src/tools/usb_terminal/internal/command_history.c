@@ -78,19 +78,22 @@ char const * history_previous(char const * current_line) {
 
 // Returns newer commands and finally restores the line saved before navigation.
 char const * history_next(void) {
-    if (!m_navigation_active) return NULL;
+    char const * command = NULL;
 
-    // Move toward newer commands while still inside the stored history.
-    if (m_navigation_position > 1) {
-        m_navigation_position--;
-        return m_commands[get_command_index(m_navigation_position)];
+    if (m_navigation_active) {
+        // Move toward newer commands while still inside the stored history.
+        if (m_navigation_position > 1) {
+            m_navigation_position--;
+            command = m_commands[get_command_index(m_navigation_position)];
+        } else {
+            // Leave history navigation and restore the original unfinished line.
+            m_navigation_position = 0;
+            m_navigation_active = false;
+            command = m_saved_line;
+        }
     }
 
-    // Leave history navigation and restore the original unfinished line.
-    m_navigation_position = 0;
-    m_navigation_active = false;
-
-    return m_saved_line;
+    return command;
 }
 
 // Ends the current history navigation session.
