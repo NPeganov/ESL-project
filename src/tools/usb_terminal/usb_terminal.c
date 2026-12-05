@@ -68,22 +68,18 @@ static void process_input_event(control_decoder_event_t event, uint8_t data) {
             break;
 
         case CONTROL_LEFT:
-            history_reset_navigation();
             editor_move_left();
             break;
 
         case CONTROL_RIGHT:
-            history_reset_navigation();
             editor_move_right();
             break;
 
         case CONTROL_HOME:
-            history_reset_navigation();
             editor_move_home();
             break;
 
         case CONTROL_END:
-            history_reset_navigation();
             editor_move_end();
             break;
 
