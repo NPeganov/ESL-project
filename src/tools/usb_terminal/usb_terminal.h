@@ -17,7 +17,7 @@ typedef enum {
 
 // Called when an input line is completed.
 // The line is valid only during the callback and is NULL if it was too long or invalid.
-// Input lines containing a null byte are reported as invalid.
+// Null bytes are not accepted as line content.
 typedef void (*usb_terminal_line_handler_t)(
     usb_terminal_line_result_t result,
     char const * line);
@@ -29,7 +29,7 @@ bool usb_terminal_init(
     usb_terminal_line_handler_t line_handler,
     char const * line_ending);
 
-// Processes pending USB events through the underlying USB port.
+// Processes USB events and retries any pending line display update.
 void usb_terminal_process(void);
 
 // Sends data through the underlying USB port.
