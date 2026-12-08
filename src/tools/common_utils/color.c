@@ -2,6 +2,65 @@
 
 #include "color.h"
 
+// Return the allowed range for a color parameter.
+color_range_t color_get_range(color_parameter_t parameter) {
+    color_range_t range = { 0, 0 };
+
+    switch (parameter) {
+        case COLOR_PARAMETER_RED:
+        case COLOR_PARAMETER_GREEN:
+        case COLOR_PARAMETER_BLUE:
+            range.max = 255;
+            break;
+
+        case COLOR_PARAMETER_HUE:
+            range.max = 359;
+            break;
+
+        case COLOR_PARAMETER_SATURATION:
+        case COLOR_PARAMETER_VALUE:
+            range.max = 100;
+            break;
+
+        case COLOR_PARAMETERS_OK:
+        default:
+            break;
+    }
+
+    return range;
+}
+
+// Validate RGB channels in red, green, blue order.
+color_parameter_t color_validate_rgb(uint16_t red, uint16_t green, uint16_t blue) {
+    color_range_t range = color_get_range(COLOR_PARAMETER_RED);
+
+    if (red < range.min || red > range.max) return COLOR_PARAMETER_RED;
+
+    range = color_get_range(COLOR_PARAMETER_GREEN);
+    if (green < range.min || green > range.max) return COLOR_PARAMETER_GREEN;
+
+    range = color_get_range(COLOR_PARAMETER_BLUE);
+    if (blue < range.min || blue > range.max) return COLOR_PARAMETER_BLUE;
+
+    return COLOR_PARAMETERS_OK;
+}
+
+// Validate HSV components in hue, saturation, value order.
+color_parameter_t color_validate_hsv(uint16_t hue, uint16_t saturation, uint16_t value) {
+    color_range_t range = color_get_range(COLOR_PARAMETER_HUE);
+
+    if (hue < range.min || hue > range.max) return COLOR_PARAMETER_HUE;
+
+    range = color_get_range(COLOR_PARAMETER_SATURATION);
+    if (saturation < range.min || saturation > range.max)
+        return COLOR_PARAMETER_SATURATION;
+
+    range = color_get_range(COLOR_PARAMETER_VALUE);
+    if (value < range.min || value > range.max) return COLOR_PARAMETER_VALUE;
+
+    return COLOR_PARAMETERS_OK;
+}
+
 // Convert between HSV percentages/degrees and 8-bit RGB channels.
 uint8_t color_percent_to_value(uint8_t percent) {
     return (uint8_t)((percent * 255 + 50) / 100);

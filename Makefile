@@ -4,6 +4,7 @@ OUTPUT_DIRECTORY := _build
 DFU_PACKAGE      := $(OUTPUT_DIRECTORY)/nrf52840_xxaa.dfu
 DFU_PORT         ?= /dev/ttyACM0
 USB_LOGGER_ENABLED ?= 1
+ESTC_USB_CLI_ENABLED ?= 1
 
 
 SDK_ROOT ?= ../esl-nsdk
@@ -44,12 +45,14 @@ SRC_FILES += \
   $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
   $(PROJ_DIR)/tools/flash_storage_log/flash_storage_log.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker.c \
+  $(PROJ_DIR)/hsv_picker/hsv_picker_storage.c \
+  $(PROJ_DIR)/hsv_picker/hsv_picker_log.c \
   $(PROJ_DIR)/hardware/pwm/pwm.c \
   $(PROJ_DIR)/tools/leds/leds_pwm.c \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control.c \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control_hsv.c \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control_yellow.c \
-  $(PROJ_DIR)/tools/leds/internal/color.c \
+  $(PROJ_DIR)/tools/common_utils/color.c \
   $(PROJ_DIR)/hardware/timer_service/timer_service.c \
   $(PROJ_DIR)/tools/btn/btn.c \
   $(PROJ_DIR)/tools/btn/btn_hw.c \
@@ -123,6 +126,7 @@ CFLAGS += -DNRF52840_XXAA
 ifdef USB_LOGGER_ENABLED
 CFLAGS += -DUSB_LOGGER_ENABLED
 endif
+CFLAGS += -DESTC_USB_CLI_ENABLED=$(ESTC_USB_CLI_ENABLED)
 CFLAGS += -DUSE_APP_CONFIG
 CFLAGS += -mcpu=cortex-m4
 CFLAGS += -mthumb -mabi=aapcs

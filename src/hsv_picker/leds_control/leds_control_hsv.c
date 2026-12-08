@@ -133,7 +133,8 @@ void hsv_process(uint32_t now) {
         default: change_state = CHANGE_IDLE; return;
     }
 
-    // Update the LED only when the calculated HSV color has actually changed.
+    // Generated HSV components stay within the validated parameter ranges.
+    // Update the LED only when the calculated color has actually changed.
     if (next_hue != hue ||
         next_saturation != saturation ||
         next_value != value)
