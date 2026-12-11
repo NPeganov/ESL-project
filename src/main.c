@@ -2,15 +2,29 @@
 
 #include "app_error.h"
 
+#include "tools/usb_logger/usb_logger.h"
+
+#if ESTC_FLASH_STORAGE_POC_ENABLED
+#include "tools/flash_storage_test/flash_storage_test.h"
+#else
 #include "hsv_picker/hsv_picker.h"
 #if ESTC_USB_CLI_ENABLED
 #include "hsv_picker_cli/hsv_picker_cli.h"
 #endif
-#include "tools/usb_logger/usb_logger.h"
+#endif
 
 int main(void) {
     usb_logger_init();
 
+#if ESTC_FLASH_STORAGE_POC_ENABLED
+    // Run the storage test instead of starting the application.
+    flash_storage_test_run();
+
+    while (true) {
+        usb_logger_process();
+        __WFE();
+    }
+#else
     // Initialize the HSV Picker and prepare its initial indication.
     if (!hsv_picker_init())
         APP_ERROR_HANDLER(NRF_ERROR_INTERNAL);
@@ -33,4 +47,5 @@ int main(void) {
         usb_logger_process();
         __WFE();
     }
+#endif
 }

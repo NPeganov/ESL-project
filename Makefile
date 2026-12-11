@@ -5,6 +5,7 @@ DFU_PACKAGE      := $(OUTPUT_DIRECTORY)/nrf52840_xxaa.dfu
 DFU_PORT         ?= /dev/ttyACM0
 USB_LOGGER_ENABLED ?= 1
 ESTC_USB_CLI_ENABLED ?= 1
+ESTC_FLASH_STORAGE_POC_ENABLED ?= 1
 
 
 SDK_ROOT ?= ../esl-nsdk
@@ -44,6 +45,8 @@ SRC_FILES += \
   $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
   $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
   $(PROJ_DIR)/tools/flash_storage_log/flash_storage_log.c \
+  $(PROJ_DIR)/tools/flash_storage/flash_storage.c \
+  $(PROJ_DIR)/tools/flash_storage_test/flash_storage_test.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker_storage.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker_log.c \
@@ -127,6 +130,7 @@ ifdef USB_LOGGER_ENABLED
 CFLAGS += -DUSB_LOGGER_ENABLED
 endif
 CFLAGS += -DESTC_USB_CLI_ENABLED=$(ESTC_USB_CLI_ENABLED)
+CFLAGS += -DESTC_FLASH_STORAGE_POC_ENABLED=$(ESTC_FLASH_STORAGE_POC_ENABLED)
 CFLAGS += -DUSE_APP_CONFIG
 CFLAGS += -mcpu=cortex-m4
 CFLAGS += -mthumb -mabi=aapcs
