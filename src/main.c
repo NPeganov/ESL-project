@@ -1,6 +1,7 @@
 #include <stdbool.h>
 
 #include "app_error.h"
+#include "nrf_delay.h"
 
 #include "tools/usb_logger/usb_logger.h"
 
@@ -17,6 +18,9 @@ int main(void) {
     usb_logger_init();
 
 #if ESTC_FLASH_STORAGE_POC_ENABLED
+    // Allow time to connect to the USB logger before running the test.
+    nrf_delay_ms(15000);
+
     // Run the storage test instead of starting the application.
     flash_storage_test_run();
 
