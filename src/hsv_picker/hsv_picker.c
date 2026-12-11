@@ -2,24 +2,23 @@
 #include <stdint.h>
 
 #include "app_error.h"
-#include "app_util_platform.h"
 
-#include "btn/btn.h"
+#include "tools/btn/btn.h"
 #include "leds_control/leds_control.h"
-#include "log/log.h"
-#include "nvm_log/nvm_log.h"
-#include "timer_service/timer_service.h"
+#include "tools/common_utils/color.h"
+#include "hsv_picker_log.h"
+#include "hardware/timer_service/timer_service.h"
 
-// DOUBLE_PRESS selects an HSV component; HOLD starts changing it until RELEASE.
-// The yellow LED indicates the selected mode.
+#include "hsv_picker.h"
+#include "hsv_picker_storage.h"
 
-// Last two device-ID digits determine the initial Hue percentage.
+// DOUBLE_PRESS advances the input mode; HOLD adjusts its component until RELEASE.
+// The yellow LED indicates the current input mode.
+
+// The last two device-ID digits define the initial Hue as a percentage.
 #define DEVICE_ID "6609"
-#define HSV_MAX_HUE 359
-#define HSV_MAX_SATURATION 100
-#define HSV_MAX_VALUE 100
-// Identify erased flash cells without matching any valid HSV value.
-#define HSV_FREE_VALUE_MASK (~((uint32_t)HSV_MAX_HUE | ((uint32_t)HSV_MAX_SATURATION << 16) | ((uint32_t)HSV_MAX_VALUE << 24)))
+#define HSV_MAX_SATURATION 100  // Maximum initial Saturation.
+#define HSV_MAX_VALUE 100       // Maximum initial Value.
 
 typedef enum {
     MODE_NO_INPUT,
@@ -29,53 +28,50 @@ typedef enum {
 } hsv_picker_mode_t;
 
 // Selected input mode and active-change state.
-static hsv_picker_mode_t m_mode;
-static bool m_hsv_change_active;
-static lc_change_parameter_t m_active_parameter;
-static volatile bool m_save_pending;
+static hsv_picker_mode_t m_input_mode;
+static bool m_parameter_change_active;
 
 // Button event handling.
 static void button_event_handler(btn_event_t event);
 static void button_hold(void);
 static void button_release(void);
 
-// Input mode and logging helpers.
-static void mode_advance(void);
+// Input mode and indication helpers.
+static void advance_mode(void);
 static void set_yellow_pattern(lc_yellow_pattern_t pattern);
-static void log_parameter(char const *event, lc_change_parameter_t parameter);
+static void log_parameter_change(char const * event);
 
 // Initial device-specific HSV configuration.
 static uint16_t get_initial_hue(void);
-static bool load_saved_hsv(void);
-static void save_current_hsv(void);
 
 
-// Initialize dependencies and set the device-specific initial color.
-// Button processing starts later, after the initial indication is prepared.
+// Initialize dependencies and restore the saved color or set the device-specific default.
+// Button processing starts separately, after the initial indication is prepared.
 bool hsv_picker_init(void) {
-    if (!nvm_log_init(HSV_FREE_VALUE_MASK)) return false;
+    color_hsv_t hsv;
+
+    // Initialize storage, timing, and LED control before using the picker.
+    if (!storage_init()) return false;
     if (!timer_service_init()) return false;
     if (!lc_init()) return false;
 
     // Button holds do not change HSV until an input mode is selected.
-    m_mode = MODE_NO_INPUT;
-    m_hsv_change_active = false;
-    m_save_pending = false;
+    m_input_mode = MODE_NO_INPUT;
+    m_parameter_change_active = false;
 
     // Use the saved color when available; otherwise derive the default from DEVICE_ID.
-    if (!load_saved_hsv()) {
+    if (storage_load(&hsv)) {
+        lc_set_hsv(hsv.hue, hsv.saturation, hsv.value);
+    } else {
         uint16_t hue = get_initial_hue();
 
         lc_set_hsv(hue, HSV_MAX_SATURATION, HSV_MAX_VALUE);
-        LOG_INFO("No valid saved HSV color; using DEVICE_ID %s: H=%u S=%u V=%u",
-                 DEVICE_ID, (unsigned int)hue,
-                 (unsigned int)HSV_MAX_SATURATION, (unsigned int)HSV_MAX_VALUE);
     }
 
     return true;
 }
 
-// Prepare the initial indication and then start button processing.
+// Turn off the mode indicator and enable button event processing.
 void hsv_picker_start(void) {
     set_yellow_pattern(LC_YELLOW_OFF);
 
@@ -83,42 +79,62 @@ void hsv_picker_start(void) {
     btn_init(button_event_handler);
 }
 
-
-// Process flash writes outside interrupt context.
+// Process queued color saves from the main loop.
 void hsv_picker_process(void) {
-    bool save_pending;
-
-    CRITICAL_REGION_ENTER();
-    save_pending = m_save_pending;
-    m_save_pending = false;
-    CRITICAL_REGION_EXIT();
-
-    if (save_pending) save_current_hsv();
+    storage_process();
 }
 
-// Route button events. Hold starts HSV changes, release finishes them,
-// and double-press selects the next input mode. Single-press is ignored.
-// Logging is deferred.
+// Apply an RGB color and log it only when the LED control layer accepts it.
+color_parameter_t hsv_picker_set_rgb(uint16_t red, uint16_t green, uint16_t blue) {
+    color_parameter_t result = lc_set_rgb(red, green, blue);
+
+    if (result == COLOR_PARAMETERS_OK)
+        log_set_rgb(red, green, blue);
+
+    return result;
+}
+
+// Apply an HSV color and log it only when the LED control layer accepts it.
+color_parameter_t hsv_picker_set_hsv(uint16_t hue, uint16_t saturation, uint16_t value) {
+    color_parameter_t result = lc_set_hsv(hue, saturation, value);
+
+    if (result == COLOR_PARAMETERS_OK)
+        log_set_hsv(hue, saturation, value);
+
+    return result;
+}
+
+// Validate the RGB values and queue the corresponding color for storage.
+color_parameter_t hsv_picker_save_color_rgb(uint16_t red, uint16_t green, uint16_t blue) {
+    return storage_save_rgb(red, green, blue);
+}
+
+// Validate the HSV values and queue the color for storage.
+color_parameter_t hsv_picker_save_color_hsv(uint16_t hue, uint16_t saturation, uint16_t value) {
+    return storage_save_hsv(hue, saturation, value);
+}
+
+// Route button events to the active action; single presses are intentionally ignored.
 static void button_event_handler(btn_event_t event) {
     switch (event) {
         case BTN_EVENT_HOLD: button_hold(); break;
         case BTN_EVENT_RELEASE: button_release(); break;
-        case BTN_EVENT_DOUBLE_PRESS: mode_advance(); break;
+        case BTN_EVENT_DOUBLE_PRESS: advance_mode(); break;
         case BTN_EVENT_PRESS:
         case BTN_EVENT_SINGLE_PRESS:
         default: break;
     }
 }
 
-// Start changing the selected component unless a change is already active
-// or no input mode is selected.
+// Start changing the component selected by the current input mode.
 static void button_hold(void) {
     // Ignore repeated holds and holds in NO_INPUT mode.
-    if (m_hsv_change_active || m_mode == MODE_NO_INPUT) return;
+    if (m_parameter_change_active || m_input_mode == MODE_NO_INPUT) return;
 
+    // Map the user-facing mode to the corresponding LED-control parameter.
     lc_change_parameter_t parameter = LC_HUE;
 
-    switch (m_mode) {
+    switch (m_input_mode) {
         case MODE_NO_INPUT: return;
         case MODE_HUE: parameter = LC_HUE; break;
         case MODE_SATURATION: parameter = LC_SATURATION; break;
@@ -127,86 +143,92 @@ static void button_hold(void) {
 
     lc_start_hsv_change(parameter);
 
-    m_active_parameter = parameter;
-    m_hsv_change_active = true;
-    log_parameter("started", m_active_parameter);
+    m_parameter_change_active = true;
+    log_parameter_change("started");
 }
 
-// Handle button release and stop any active HSV change.
+// Stop the active component change when the button is released.
 static void button_release(void) {
     // Nothing to do if no HSV change is active.
-    if (!m_hsv_change_active) return;
+    if (!m_parameter_change_active) return;
 
     lc_stop_hsv_change();
-    m_hsv_change_active = false;
-    log_parameter("finished", m_active_parameter);
+    m_parameter_change_active = false;
+    log_parameter_change("finished");
 }
 
-// Apply a valid pattern after initialization; failure means an internal
-// leds_control contract has been violated.
+// Treat an invalid indication pattern as an internal LED-control error.
 static void set_yellow_pattern(lc_yellow_pattern_t pattern) {
     if (!lc_set_yellow_pattern(pattern))
         APP_ERROR_HANDLER(NRF_ERROR_INTERNAL);
 }
 
-// Cycle HUE -> SATURATION -> BRIGHTNESS -> NO_INPUT. The yellow LED uses
-// slow blink, fast blink, on, and off to indicate these modes.
-static void mode_advance(void) {
-    switch (m_mode) {
+// Cycle HUE -> SATURATION -> BRIGHTNESS -> NO_INPUT and update the yellow LED.
+static void advance_mode(void) {
+    switch (m_input_mode) {
         case MODE_NO_INPUT:
-            m_mode = MODE_HUE;
+            m_input_mode = MODE_HUE;
             set_yellow_pattern(LC_YELLOW_SLOW_BLINK);
-            LOG_INFO("HSV-picker mode changed to HUE");
+            log_mode_changed("HUE");
             break;
 
         case MODE_HUE:
-            m_mode = MODE_SATURATION;
+            m_input_mode = MODE_SATURATION;
             set_yellow_pattern(LC_YELLOW_FAST_BLINK);
-            LOG_INFO("HSV-picker mode changed to SATURATION");
+            log_mode_changed("SATURATION");
             break;
 
         case MODE_SATURATION:
-            m_mode = MODE_BRIGHTNESS;
+            m_input_mode = MODE_BRIGHTNESS;
             set_yellow_pattern(LC_YELLOW_ON);
-            LOG_INFO("HSV-picker mode changed to BRIGHTNESS");
+            log_mode_changed("BRIGHTNESS");
             break;
 
         case MODE_BRIGHTNESS:
         default:
-            m_mode = MODE_NO_INPUT;
+            m_input_mode = MODE_NO_INPUT;
             set_yellow_pattern(LC_YELLOW_OFF);
-            m_save_pending = true;
-            LOG_INFO("HSV-picker mode changed to NO_INPUT");
+            {
+                uint16_t hue;
+                uint8_t saturation;
+                uint8_t value;
+
+                // Save the final color when leaving the last adjustment mode.
+                lc_get_hsv(&hue, &saturation, &value);
+                hsv_picker_save_color_hsv(hue, saturation, value);
+            }
+            log_mode_changed("NO_INPUT");
             break;
     }
 }
 
-// Log the selected component's value when its change starts or finishes.
+// Log the selected component's value when adjustment starts or finishes.
 // BRIGHTNESS is the user-facing name for HSV Value.
-static void log_parameter(char const *event, lc_change_parameter_t parameter) {
+static void log_parameter_change(char const * event) {
     uint16_t hue;
     uint8_t saturation;
     uint8_t value;
 
     lc_get_hsv(&hue, &saturation, &value);
 
-    switch (parameter) {
-        case LC_HUE:
-            LOG_INFO("HUE change %s at %u degrees", event, (unsigned int)hue);
+    switch (m_input_mode) {
+        case MODE_HUE:
+            log_hue_change(event, hue);
             break;
 
-        case LC_SATURATION:
-            LOG_INFO("SATURATION change %s at %u%%", event, (unsigned int)saturation);
+        case MODE_SATURATION:
+            log_saturation_change(event, saturation);
             break;
 
-        case LC_VALUE:
-            LOG_INFO("BRIGHTNESS change %s at %u%%", event, (unsigned int)value);
+        case MODE_BRIGHTNESS:
+            log_brightness_change(event, value);
             break;
+        default: break;
     }
 }
 
-// Convert the last two device-ID digits from a percentage to Hue degrees.
-// Integer division truncates; DEVICE_ID "6609" produces 32 degrees.
+// Convert the device-ID percentage to Hue degrees; integer division truncates.
+// DEVICE_ID "6609" therefore produces an initial Hue of 32 degrees.
 static uint16_t get_initial_hue(void) {
     uint8_t length = sizeof(DEVICE_ID) - 1;
     uint8_t percent =
@@ -214,51 +236,4 @@ static uint16_t get_initial_hue(void) {
         (DEVICE_ID[length - 1] - '0');
 
     return (uint16_t)(percent * 360 / 100);
-}
-
-// Restore the last saved HSV color when the record contains valid values.
-static bool load_saved_hsv(void) {
-    uint32_t data;
-    uint16_t hue;
-    uint8_t saturation;
-    uint8_t value;
-
-    if (!nvm_log_load(&data)) return false;
-
-    // Unpack the stored HSV components.
-    hue = (uint16_t)data;
-    saturation = (uint8_t)(data >> 16);
-    value = (uint8_t)(data >> 24);
-
-    if (hue >= 360 || saturation > HSV_MAX_SATURATION || value > HSV_MAX_VALUE)
-        return false;
-
-    lc_set_hsv(hue, saturation, value);
-    LOG_INFO("Restored HSV color: H=%u S=%u V=%u",
-             (unsigned int)hue, (unsigned int)saturation, (unsigned int)value);
-
-    return true;
-}
-
-// Append the current HSV color to the flash log.
-static void save_current_hsv(void) {
-    uint32_t data;
-    uint16_t hue;
-    uint8_t saturation;
-    uint8_t value;
-
-    lc_get_hsv(&hue, &saturation, &value);
-
-    // Pack HSV components into one word: H[15:0], S[23:16], V[31:24].
-    data = (uint32_t)hue |
-           ((uint32_t)saturation << 16) |
-           ((uint32_t)value << 24);
-
-    if (!nvm_log_save(data)) {
-        LOG_ERROR("Failed to save HSV color");
-        return;
-    }
-
-    LOG_INFO("Saved HSV color: H=%u S=%u V=%u",
-             (unsigned int)hue, (unsigned int)saturation, (unsigned int)value);
 }

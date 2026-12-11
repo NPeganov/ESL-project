@@ -11,23 +11,12 @@
 
 #define BTN_DEBOUNCE_TIME_MS 10
 
-// Application button GPIO pin.
-static const nrfx_gpiote_pin_t m_btn_pin = BUTTON_1;
-
-// One-shot timer used to wait until the button input remains stable.
-APP_TIMER_DEF(m_debounce_timer);
-
-// Callback to the logical button layer.
-static btn_hw_callback_t m_callback;
-
-// Last button state confirmed as stable.
-static volatile bool m_confirmed_state;
-
-// State observed after the latest GPIO edge.
-static volatile bool m_debounce_candidate_state;
-
-// True until the initial button state has been confirmed.
-static volatile bool m_initial_state_pending;
+static const nrfx_gpiote_pin_t m_btn_pin = BUTTON_1; // Application button GPIO pin.
+APP_TIMER_DEF(m_debounce_timer); // One-shot timer used to wait until the button input remains stable.
+static btn_hw_callback_t m_callback; // Callback to the logical button layer.
+static volatile bool m_confirmed_state; // Last button state confirmed as stable.
+static volatile bool m_debounce_candidate_state; // State observed after the latest GPIO edge.
+static volatile bool m_initial_state_pending; // True until the initial button state has been confirmed.
 
 static void gpiote_pin_change_callback(
     nrfx_gpiote_pin_t pin,

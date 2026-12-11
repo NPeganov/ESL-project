@@ -5,7 +5,7 @@
 #include "nrf_error.h"
 
 #include "leds_control.h"
-#include "../../leds/leds_pwm.h"
+#include "tools/leds/leds_pwm.h"
 #include "leds_control_hsv.h"
 #include "leds_control_yellow.h"
 
@@ -48,15 +48,17 @@ bool lc_init(void) {
     return true;
 }
 
-// Sets the RGB LED color through the PWM driver.
-void lc_set_hsv(
-    uint16_t hue,
-    uint8_t saturation,
-    uint8_t value) {
-    leds_pwm_set_hsv(hue, saturation, value);
+// Forward RGB values and the validation result from the PWM driver.
+color_parameter_t lc_set_rgb(uint16_t red, uint16_t green, uint16_t blue) {
+    return leds_pwm_set_rgb(red, green, blue);
 }
 
-// Reads the current RGB LED color from the PWM driver's cached HSV values.
+// Forward HSV values and the validation result from the PWM driver.
+color_parameter_t lc_set_hsv(uint16_t hue, uint16_t saturation, uint16_t value) {
+    return leds_pwm_set_hsv(hue, saturation, value);
+}
+
+// Reads the current HSV color from the PWM driver's cached HSV values.
 void lc_get_hsv(
     uint16_t *hue,
     uint8_t *saturation,

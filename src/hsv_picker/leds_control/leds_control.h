@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "tools/common_utils/color.h"
+
 // HSV component whose value changes while the button is held.
 typedef enum {
     LC_HUE,
@@ -24,13 +26,13 @@ typedef enum {
 // Returns false if initialization fails or has already been performed.
 bool lc_init(void);
 
-// Sets the RGB LED color. Hue is in degrees (0..359); saturation and value are 0..100.
-void lc_set_hsv(
-    uint16_t hue,           // Hue in degrees.
-    uint8_t saturation,     // Saturation, 0..100.
-    uint8_t value);         // Value, 0..100.
+// Sets the RGB LED color. Returns COLOR_PARAMETERS_OK or the first invalid channel.
+color_parameter_t lc_set_rgb(uint16_t red, uint16_t green, uint16_t blue);
 
-// Gets the current RGB LED color. All output pointers must be valid.
+// Sets the HSV LED color. Returns COLOR_PARAMETERS_OK or the first invalid component.
+color_parameter_t lc_set_hsv(uint16_t hue, uint16_t saturation, uint16_t value);
+
+// Gets the current HSV color. All output pointers must be valid.
 void lc_get_hsv(
     uint16_t *hue,          // Receives hue in degrees.
     uint8_t *saturation,    // Receives saturation, 0..100.

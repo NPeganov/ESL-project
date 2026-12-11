@@ -2,12 +2,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "app_util_platform.h"
 #include "nrf_assert.h"
 #include "pca10059.h"
 
 #include "leds_pwm.h"
 #include "hardware/pwm/pwm.h"
-#include "internal/color.h"
+#include "tools/common_utils/color.h"
 
 // Control the yellow and RGB LEDs through hardware PWM.
 
@@ -56,54 +57,71 @@ bool leds_pwm_init(void) {
 }
 
 // Set the RGB LED color and update its HSV representation.
-void leds_pwm_set_rgb(uint8_t red, uint8_t green, uint8_t blue) {
+color_parameter_t leds_pwm_set_rgb(uint16_t red, uint16_t green, uint16_t blue) {
     ASSERT(m_initialized);
 
-    m_rgb.red = red;
-    m_rgb.green = green;
-    m_rgb.blue = blue;
-    m_hsv = color_rgb_to_hsv(m_rgb);
+    color_parameter_t result = color_validate_rgb(red, green, blue);
 
-    rgb_apply(m_rgb);
+    // Update cached state and all PWM channels as one operation.
+    if (result == COLOR_PARAMETERS_OK) {
+        CRITICAL_REGION_ENTER();
+        m_rgb.red = (uint8_t)red;
+        m_rgb.green = (uint8_t)green;
+        m_rgb.blue = (uint8_t)blue;
+        m_hsv = color_rgb_to_hsv(m_rgb);
+        rgb_apply(m_rgb);
+        CRITICAL_REGION_EXIT();
+    }
+
+    return result;
 }
 
 // Set the RGB LED color and update its RGB representation.
-void leds_pwm_set_hsv(uint16_t hue, uint8_t saturation, uint8_t value) {
+color_parameter_t leds_pwm_set_hsv(uint16_t hue, uint16_t saturation, uint16_t value) {
     ASSERT(m_initialized);
-    ASSERT(hue < 360);
-    ASSERT(saturation <= 100);
-    ASSERT(value <= 100);
 
-    m_hsv.hue = hue;
-    m_hsv.saturation = saturation;
-    m_hsv.value = value;
-    m_rgb = color_hsv_to_rgb(m_hsv);
+    color_parameter_t result = color_validate_hsv(hue, saturation, value);
 
-    rgb_apply(m_rgb);
+    // Update cached state and all PWM channels as one operation.
+    if (result == COLOR_PARAMETERS_OK) {
+        CRITICAL_REGION_ENTER();
+        m_hsv.hue = hue;
+        m_hsv.saturation = (uint8_t)saturation;
+        m_hsv.value = (uint8_t)value;
+        m_rgb = color_hsv_to_rgb(m_hsv);
+        rgb_apply(m_rgb);
+        CRITICAL_REGION_EXIT();
+    }
+
+    return result;
 }
 
-// Return the current RGB color.
+// Return one consistent RGB snapshot.
 void leds_pwm_get_rgb(uint8_t *red, uint8_t *green, uint8_t *blue) {
     ASSERT(m_initialized);
     ASSERT(red != NULL);
     ASSERT(green != NULL);
     ASSERT(blue != NULL);
 
+    CRITICAL_REGION_ENTER();
     *red = m_rgb.red;
     *green = m_rgb.green;
     *blue = m_rgb.blue;
+    CRITICAL_REGION_EXIT();
 }
 
-// Return the current HSV color.
+// Return one consistent HSV snapshot.
 void leds_pwm_get_hsv(uint16_t *hue, uint8_t *saturation, uint8_t *value) {
     ASSERT(m_initialized);
     ASSERT(hue != NULL);
     ASSERT(saturation != NULL);
     ASSERT(value != NULL);
 
+    CRITICAL_REGION_ENTER();
     *hue = m_hsv.hue;
     *saturation = m_hsv.saturation;
     *value = m_hsv.value;
+    CRITICAL_REGION_EXIT();
 }
 
 // Set the yellow LED brightness in percent.
