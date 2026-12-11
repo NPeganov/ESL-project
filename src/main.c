@@ -19,7 +19,10 @@ int main(void) {
 
 #if ESTC_FLASH_STORAGE_POC_ENABLED
     // Allow time to connect to the USB logger before running the test.
-    nrf_delay_ms(15000);
+    for (int i = 0; i < 1500; i++) {
+        usb_logger_process();
+        nrf_delay_ms(10);
+    }
 
     // Run the storage test instead of starting the application.
     flash_storage_test_run();
