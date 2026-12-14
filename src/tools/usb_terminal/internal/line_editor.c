@@ -5,6 +5,7 @@
 
 #include "line_editor.h"
 #include "terminal_escape.h"
+#include "tools/common_utils/utf8_support.h"
 
 // Internal representation of the terminal line.
 static char m_line[USB_TERMINAL_LINE_BUFFER_SIZE];
@@ -14,11 +15,6 @@ static size_t m_cursor_position;
 static bool m_line_refresh_pending; // Indicates that the terminal line needs a full refresh.
 static line_editor_output_handler_t m_output_handler; // Terminal output handler.
 
-#define CHAR_DIRECTION_LEFT  (-1)
-#define CHAR_DIRECTION_RIGHT (1)
-
-static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction);
-static size_t count_characters(size_t start, size_t end);
 static size_t create_cursor_move_sequence(uint8_t * output, size_t count, uint8_t direction);
 static void send_output_to_terminal(uint8_t const * data, size_t size);
 static void move_terminal_cursor(size_t count, uint8_t direction);
@@ -81,7 +77,8 @@ bool editor_insert_byte(uint8_t byte) {
 void editor_handle_backspace(void) {
     if (m_cursor_position == 0) return;
 
-    size_t char_size = get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
+    size_t char_size = utf8_get_previous_char_size(
+        m_line, m_cursor_position);
 
     memmove(&m_line[m_cursor_position - char_size],
         &m_line[m_cursor_position],
@@ -96,7 +93,8 @@ void editor_handle_backspace(void) {
 void editor_handle_delete(void) {
     if (m_cursor_position >= m_line_size) return;
 
-    size_t char_size = get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
+    size_t char_size = utf8_get_next_char_size(
+        &m_line[m_cursor_position]);
 
     memmove(&m_line[m_cursor_position],
         &m_line[m_cursor_position + char_size],
@@ -110,7 +108,8 @@ void editor_handle_delete(void) {
 void editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
-    m_cursor_position -= get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_LEFT);
+    m_cursor_position -= utf8_get_previous_char_size(
+        m_line, m_cursor_position);
     move_terminal_cursor(1, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
@@ -118,7 +117,8 @@ void editor_move_left(void) {
 void editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
-    m_cursor_position += get_neighbour_char_size(m_line, m_cursor_position, CHAR_DIRECTION_RIGHT);
+    m_cursor_position += utf8_get_next_char_size(
+        &m_line[m_cursor_position]);
     move_terminal_cursor(1, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
@@ -126,7 +126,8 @@ void editor_move_right(void) {
 void editor_move_home(void) {
     if (m_cursor_position == 0) return;
 
-    size_t distance = count_characters(0, m_cursor_position);
+    size_t distance = utf8_count_characters(
+        m_line, 0, m_cursor_position);
     m_cursor_position = 0;
     move_terminal_cursor(distance, TERMINAL_CSI_CURSOR_BACKWARD);
 }
@@ -135,7 +136,8 @@ void editor_move_home(void) {
 void editor_move_end(void) {
     if (m_cursor_position == m_line_size) return;
 
-    size_t distance = count_characters(m_cursor_position, m_line_size);
+    size_t distance = utf8_count_characters(
+        m_line, m_cursor_position, m_line_size);
     m_cursor_position = m_line_size;
     move_terminal_cursor(distance, TERMINAL_CSI_CURSOR_FORWARD);
 }
@@ -159,48 +161,14 @@ void editor_refresh_line(void) {
     uint8_t cursor_move_sequence[8];
     size_t cursor_move_sequence_size = create_cursor_move_sequence(
         cursor_move_sequence,
-        count_characters(m_cursor_position, m_line_size),
+        utf8_count_characters(
+            m_line, m_cursor_position, m_line_size),
         TERMINAL_CSI_CURSOR_BACKWARD);
     memcpy(&output[output_size], cursor_move_sequence, cursor_move_sequence_size);
     output_size += cursor_move_sequence_size;
 
     // Send the complete line refresh sequence to the terminal.
     send_output_to_terminal(output, output_size);
-}
-
-// Returns the byte length of the UTF-8 character next to the cursor.
-// Assumes valid UTF-8 input; it does not validate the byte sequence.
-static uint8_t get_neighbour_char_size(char const * buffer, size_t cursor, int8_t direction) {
-    size_t position = cursor;
-
-    if (direction == CHAR_DIRECTION_LEFT) position--;
-
-    // A UTF-8 character has at most three continuation bytes.
-    for (uint8_t i = 0; i < 3; i++) {
-        if (((uint8_t)buffer[position] & 0xC0) != 0x80) break;
-
-        if (direction == CHAR_DIRECTION_LEFT) position--;
-        else position++;
-    }
-
-    uint8_t first_byte = (uint8_t)buffer[position];
-
-    if ((first_byte & 0x80) == 0) return 1;
-    if ((first_byte & 0xE0) == 0xC0) return 2;
-    if ((first_byte & 0xF0) == 0xE0) return 3;
-    return 4;
-}
-
-// Counts UTF-8 characters in the byte range [start, end).
-static size_t count_characters(size_t start, size_t end) {
-    size_t count = 0;
-
-    while (start < end) {
-        start += get_neighbour_char_size(m_line, start, CHAR_DIRECTION_RIGHT);
-        count++;
-    }
-
-    return count;
 }
 
 // Creates an ANSI CSI sequence for relative cursor movement.
