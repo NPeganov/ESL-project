@@ -505,7 +505,7 @@ void colors_collection_test_run(void) {
             return;
         }
 
-        LOG_INFO("Color %u: %s, HSV=%u,%u,%u", (unsigned int)i, name,
+        LOG_INFO("Color %u: %s, HSV=%u,%u,%u", (unsigned int)i, expected_names[i],
                  (unsigned int)color.hue, (unsigned int)color.saturation,
                  (unsigned int)color.value);
     }
