@@ -5,6 +5,7 @@ DFU_PACKAGE      := $(OUTPUT_DIRECTORY)/nrf52840_xxaa.dfu
 DFU_PORT         ?= /dev/ttyACM0
 USB_LOGGER_ENABLED ?= 1
 ESTC_USB_CLI_ENABLED ?= 1
+ESTC_FLASH_STORAGE_POC_ENABLED ?= 0
 
 
 SDK_ROOT ?= ../esl-nsdk
@@ -44,6 +45,12 @@ SRC_FILES += \
   $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
   $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
   $(PROJ_DIR)/tools/flash_storage_log/flash_storage_log.c \
+  $(PROJ_DIR)/tools/flash_storage/flash_storage.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/flash_access.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/storage_layout.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/page_loader.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/storage_state.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/page_rotation.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker_storage.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker_log.c \
@@ -74,6 +81,34 @@ SRC_FILES += \
   $(SDK_ROOT)/external/utf_converter/utf.c \
   $(SDK_ROOT)/modules/nrfx/mdk/gcc_startup_nrf52840.S \
   $(SDK_ROOT)/modules/nrfx/mdk/system_nrf52840.c
+
+# Keep the storage test build independent from application modules.
+ifeq ($(ESTC_FLASH_STORAGE_POC_ENABLED),1)
+SRC_FILES := $(filter-out \
+  $(PROJ_DIR)/hardware/usb_port/usb_port.c \
+  $(PROJ_DIR)/hardware/clock_service/clock_service.c \
+  $(PROJ_DIR)/tools/usb_terminal/usb_terminal.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/eol_detector.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/command_history.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/control_decoder.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
+  $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
+  $(PROJ_DIR)/tools/flash_storage_log/flash_storage_log.c \
+  $(PROJ_DIR)/hsv_picker/hsv_picker.c \
+  $(PROJ_DIR)/hsv_picker/hsv_picker_storage.c \
+  $(PROJ_DIR)/hsv_picker/hsv_picker_log.c \
+  $(PROJ_DIR)/hardware/pwm/pwm.c \
+  $(PROJ_DIR)/tools/leds/leds_pwm.c \
+  $(PROJ_DIR)/hsv_picker/leds_control/leds_control.c \
+  $(PROJ_DIR)/hsv_picker/leds_control/leds_control_hsv.c \
+  $(PROJ_DIR)/hsv_picker/leds_control/leds_control_yellow.c \
+  $(PROJ_DIR)/tools/common_utils/color.c \
+  $(PROJ_DIR)/hardware/timer_service/timer_service.c \
+  $(PROJ_DIR)/tools/btn/btn.c \
+  $(PROJ_DIR)/tools/btn/btn_hw.c, \
+  $(SRC_FILES))
+SRC_FILES += $(PROJ_DIR)/tools/flash_storage_test/flash_storage_test.c
+endif
 
 # Include folders common to all targets
 INC_FOLDERS += \
@@ -127,6 +162,7 @@ ifdef USB_LOGGER_ENABLED
 CFLAGS += -DUSB_LOGGER_ENABLED
 endif
 CFLAGS += -DESTC_USB_CLI_ENABLED=$(ESTC_USB_CLI_ENABLED)
+CFLAGS += -DESTC_FLASH_STORAGE_POC_ENABLED=$(ESTC_FLASH_STORAGE_POC_ENABLED)
 CFLAGS += -DUSE_APP_CONFIG
 CFLAGS += -mcpu=cortex-m4
 CFLAGS += -mthumb -mabi=aapcs
