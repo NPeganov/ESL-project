@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdint.h>
 
 #include "color.h"
@@ -31,7 +32,8 @@ color_range_t color_get_range(color_parameter_t parameter) {
 }
 
 // Validate RGB channels in red, green, blue order.
-color_parameter_t color_validate_rgb(uint16_t red, uint16_t green, uint16_t blue) {
+color_parameter_t color_validate_rgb(uint16_t red, uint16_t green, uint16_t
+    blue) {
     color_range_t range = color_get_range(COLOR_PARAMETER_RED);
 
     if (red < range.min || red > range.max) return COLOR_PARAMETER_RED;
@@ -46,7 +48,8 @@ color_parameter_t color_validate_rgb(uint16_t red, uint16_t green, uint16_t blue
 }
 
 // Validate HSV components in hue, saturation, value order.
-color_parameter_t color_validate_hsv(uint16_t hue, uint16_t saturation, uint16_t value) {
+color_parameter_t color_validate_hsv(uint16_t hue, uint16_t saturation,
+    uint16_t value) {
     color_range_t range = color_get_range(COLOR_PARAMETER_HUE);
 
     if (hue < range.min || hue > range.max) return COLOR_PARAMETER_HUE;
@@ -59,6 +62,34 @@ color_parameter_t color_validate_hsv(uint16_t hue, uint16_t saturation, uint16_t
     if (value < range.min || value > range.max) return COLOR_PARAMETER_VALUE;
 
     return COLOR_PARAMETERS_OK;
+}
+
+// Encode a valid HSV color in a portable four-byte representation.
+bool color_hsv_encode(color_hsv_t const *hsv, uint8_t *data) {
+    if (hsv == NULL || data == NULL ||
+        color_validate_hsv(hsv->hue, hsv->saturation, hsv->value) !=
+            COLOR_PARAMETERS_OK)
+        return false;
+
+    data[0] = (uint8_t)hsv->hue;
+    data[1] = (uint8_t)(hsv->hue >> 8);
+    data[2] = hsv->saturation;
+    data[3] = hsv->value;
+
+    return true;
+}
+
+// Decode and validate the portable four-byte HSV representation.
+bool color_hsv_decode(uint8_t const *data, color_hsv_t *hsv) {
+    if (data == NULL || hsv == NULL)
+        return false;
+
+    hsv->hue = (uint16_t)data[0] | ((uint16_t)data[1] << 8);
+    hsv->saturation = data[2];
+    hsv->value = data[3];
+
+    return color_validate_hsv(hsv->hue, hsv->saturation, hsv->value) ==
+           COLOR_PARAMETERS_OK;
 }
 
 // Convert between HSV percentages/degrees and 8-bit RGB channels.
@@ -94,7 +125,8 @@ color_rgb_t color_hsv_to_rgb(color_hsv_t hsv) {
     uint8_t q = (uint8_t)(
         (value * (100 - (hsv.saturation * fraction + 180) / 360) + 50) / 100);
     uint8_t t = (uint8_t)(
-        (value * (100 - (hsv.saturation * (360 - fraction) + 180) / 360) + 50) / 100);
+        (value * (100 - (hsv.saturation * (360 - fraction) + 180) / 360) +
+            50) / 100);
 
     switch (sector) {
         case 0: rgb.red = value; rgb.green = t; rgb.blue = p; break;

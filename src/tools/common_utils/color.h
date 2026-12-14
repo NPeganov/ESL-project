@@ -1,6 +1,7 @@
 #ifndef _COLOR_H_
 #define _COLOR_H_
 
+#include <stdbool.h>
 #include <stdint.h>
 
 typedef enum {
@@ -30,17 +31,27 @@ typedef struct {
     uint8_t value;       // Value (brightness), 0-100%
 } color_hsv_t;
 
+#define COLOR_HSV_DATA_SIZE 4
+
 // Validate RGB channels in red, green, blue order.
-color_parameter_t color_validate_rgb(uint16_t red, uint16_t green, uint16_t blue);
+color_parameter_t color_validate_rgb(uint16_t red, uint16_t green, uint16_t
+    blue);
 
 // Validate HSV components in hue, saturation, value order.
-color_parameter_t color_validate_hsv(uint16_t hue, uint16_t saturation, uint16_t value);
+color_parameter_t color_validate_hsv(uint16_t hue, uint16_t saturation,
+    uint16_t value);
 
 // Return the allowed range for a color parameter.
 color_range_t color_get_range(color_parameter_t parameter);
 
 // Convert a percentage (0-100) to an 8-bit channel value (0-255).
 uint8_t color_percent_to_value(uint8_t percent);
+
+// Encode HSV as H low byte, H high byte, S, V.
+bool color_hsv_encode(color_hsv_t const *hsv, uint8_t *data);
+
+// Decode and validate the four-byte HSV representation.
+bool color_hsv_decode(uint8_t const *data, color_hsv_t *hsv);
 
 // Convert between HSV and RGB color representations.
 color_rgb_t color_hsv_to_rgb(color_hsv_t hsv);

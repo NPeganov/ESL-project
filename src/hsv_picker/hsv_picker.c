@@ -10,9 +10,10 @@
 #include "hardware/timer_service/timer_service.h"
 
 #include "hsv_picker.h"
-#include "hsv_picker_storage.h"
+#include "hsv_picker_state.h"
 
-// DOUBLE_PRESS advances the input mode; HOLD adjusts its component until RELEASE.
+// DOUBLE_PRESS advances the input mode; HOLD adjusts its component until
+// RELEASE.
 // The yellow LED indicates the current input mode.
 
 // The last two device-ID digits define the initial Hue as a percentage.
@@ -45,30 +46,34 @@ static void log_parameter_change(char const * event);
 static uint16_t get_initial_hue(void);
 
 
-// Initialize dependencies and restore the saved color or set the device-specific default.
-// Button processing starts separately, after the initial indication is prepared.
+// Initialize dependencies and restore the saved color or set the
+// device-specific default.
+// Button processing starts separately, after the initial indication is
+// prepared.
 bool hsv_picker_init(void) {
-    color_hsv_t hsv;
-
-    // Initialize storage, timing, and LED control before using the picker.
-    if (!storage_init()) return false;
     if (!timer_service_init()) return false;
     if (!lc_init()) return false;
 
-    // Button holds do not change HSV until an input mode is selected.
+    color_hsv_t hsv;
+    picker_state_result_t state_result;
+
     m_input_mode = MODE_NO_INPUT;
     m_parameter_change_active = false;
 
-    // Use the saved color when available; otherwise derive the default from DEVICE_ID.
-    if (storage_load(&hsv)) {
-        lc_set_hsv(hsv.hue, hsv.saturation, hsv.value);
-    } else {
-        uint16_t hue = get_initial_hue();
+    // Restore the saved color or queue the device-specific default.
+    state_result = picker_state_load(&hsv);
+    if (state_result == PICKER_STATE_NOT_FOUND) {
+        hsv.hue = get_initial_hue();
+        hsv.saturation = HSV_MAX_SATURATION;
+        hsv.value = HSV_MAX_VALUE;
 
-        lc_set_hsv(hue, HSV_MAX_SATURATION, HSV_MAX_VALUE);
+        if (!picker_state_schedule_save(&hsv)) return false;
+    } else if (state_result != PICKER_STATE_SUCCESS) {
+        return false;
     }
 
-    return true;
+    return lc_set_hsv(hsv.hue, hsv.saturation, hsv.value) ==
+           COLOR_PARAMETERS_OK;
 }
 
 // Turn off the mode indicator and enable button event processing.
@@ -81,11 +86,13 @@ void hsv_picker_start(void) {
 
 // Process queued color saves from the main loop.
 void hsv_picker_process(void) {
-    storage_process();
+    if (!picker_state_process())
+        APP_ERROR_HANDLER(NRF_ERROR_INTERNAL);
 }
 
 // Apply an RGB color and log it only when the LED control layer accepts it.
-color_parameter_t hsv_picker_set_rgb(uint16_t red, uint16_t green, uint16_t blue) {
+color_parameter_t hsv_picker_set_rgb(
+    uint16_t red, uint16_t green, uint16_t blue) {
     color_parameter_t result = lc_set_rgb(red, green, blue);
 
     if (result == COLOR_PARAMETERS_OK)
@@ -95,7 +102,8 @@ color_parameter_t hsv_picker_set_rgb(uint16_t red, uint16_t green, uint16_t blue
 }
 
 // Apply an HSV color and log it only when the LED control layer accepts it.
-color_parameter_t hsv_picker_set_hsv(uint16_t hue, uint16_t saturation, uint16_t value) {
+color_parameter_t hsv_picker_set_hsv(
+    uint16_t hue, uint16_t saturation, uint16_t value) {
     color_parameter_t result = lc_set_hsv(hue, saturation, value);
 
     if (result == COLOR_PARAMETERS_OK)
@@ -105,16 +113,45 @@ color_parameter_t hsv_picker_set_hsv(uint16_t hue, uint16_t saturation, uint16_t
 }
 
 // Validate the RGB values and queue the corresponding color for storage.
-color_parameter_t hsv_picker_save_color_rgb(uint16_t red, uint16_t green, uint16_t blue) {
-    return storage_save_rgb(red, green, blue);
+color_parameter_t hsv_picker_save_color_rgb(
+    uint16_t red, uint16_t green, uint16_t blue) {
+    if (color_validate_rgb(red, green, blue) != COLOR_PARAMETERS_OK)
+        return color_validate_rgb(red, green, blue);
+
+    color_rgb_t rgb;
+    color_hsv_t hsv;
+
+    rgb.red = (uint8_t)red;
+    rgb.green = (uint8_t)green;
+    rgb.blue = (uint8_t)blue;
+    hsv = color_rgb_to_hsv(rgb);
+
+    if (!picker_state_schedule_save(&hsv))
+        APP_ERROR_HANDLER(NRF_ERROR_INTERNAL);
+
+    return COLOR_PARAMETERS_OK;
 }
 
 // Validate the HSV values and queue the color for storage.
-color_parameter_t hsv_picker_save_color_hsv(uint16_t hue, uint16_t saturation, uint16_t value) {
-    return storage_save_hsv(hue, saturation, value);
+color_parameter_t hsv_picker_save_color_hsv(
+    uint16_t hue, uint16_t saturation, uint16_t value) {
+    if (color_validate_hsv(hue, saturation, value) != COLOR_PARAMETERS_OK)
+        return color_validate_hsv(hue, saturation, value);
+
+    color_hsv_t hsv;
+
+    hsv.hue = hue;
+    hsv.saturation = (uint8_t)saturation;
+    hsv.value = (uint8_t)value;
+
+    if (!picker_state_schedule_save(&hsv))
+        APP_ERROR_HANDLER(NRF_ERROR_INTERNAL);
+
+    return COLOR_PARAMETERS_OK;
 }
 
-// Route button events to the active action; single presses are intentionally ignored.
+// Route button events to the active action; single presses are intentionally
+// ignored.
 static void button_event_handler(btn_event_t event) {
     switch (event) {
         case BTN_EVENT_HOLD: button_hold(); break;
