@@ -13,14 +13,14 @@ SDK располагается рядом с репозиторием в `../esl
 
 ```sh
 make clean && make
-make dfu
+make clean && make dfu
 ```
 
-CLI включён по умолчанию. Для сборки без CLI:
+CLI включён по умолчанию. Для сборки и прошивки без CLI:
 
 ```sh
 make clean && make ESTC_USB_CLI_ENABLED=0
-make dfu ESTC_USB_CLI_ENABLED=0
+make clean && make ESTC_USB_CLI_ENABLED=0 dfu
 ```
 
 Прошивка выполняется через USB DFU; отладчик для штатного процесса не требуется.
