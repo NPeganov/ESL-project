@@ -1,22 +1,51 @@
 # C4 architecture diagrams
 
 These diagrams describe the firmware implemented by the `workshop-8`
-baseline. The model is maintained separately from the source-aligned Markdown
-documents in `src/`, but uses the same module boundaries and terminology.
+baseline. The model uses the same module boundaries and terminology as the
+source-aligned Markdown documents in `src/`.
 
-## Views
+## System Context
 
-- **System Context** — the operator, the USB host, and the firmware system.
-- **Container** — the single firmware image running on the nRF52840.
-- **Component** — the main application modules and their dependencies.
-- **Control path** — button events through HSV Picker to the physical LEDs.
-- **CLI and persistence** — USB command handling and Flash-backed state.
-- **Dynamic views** — startup order, button adjustment/save, and CLI command
-  processing.
+The operator interacts with the device physically. A PC or serial terminal
+is an external USB host; it is used for CLI interaction when the CLI is
+enabled.
 
-The firmware is one embedded application. HSV Picker, CLI, USB Terminal,
-Flash Storage, and LED control are components in that image, not independent
-processes or deployable services.
+![System Context](01-system-context.svg)
+
+[Open System Context SVG](01-system-context.svg)
+
+## Container
+
+The firmware is one deployable embedded image on the nRF52840 Dongle. The
+internal boxes below represent responsibilities inside that image; they are
+not separate processes or independently deployed services.
+
+![Firmware Container](02-firmware-container.svg)
+
+[Open Firmware Container SVG](02-firmware-container.svg)
+
+## Components
+
+The component view shows the main application modules, input and LED control,
+and platform/shared services. It is intentionally a high-level view; detailed
+internal modules are documented in the matching Markdown files under `src/`.
+
+![Firmware Components](03-firmware-components.svg)
+
+[Open Firmware Components SVG](03-firmware-components.svg)
+
+## Dynamic views in the model
+
+The editable Structurizr workspace also contains three dynamic views:
+
+- `StartupSequence` — initialization order.
+- `ButtonAdjustmentAndSave` — button event, HSV adjustment, and deferred
+  persistence of the current color.
+- `CliCommandAndPersistence` — command input, parsing, collection update,
+  Flash persistence, and terminal response.
+
+These dynamic views are currently available in the DSL workspace; static SVG
+previews for them have not yet been added.
 
 ## Source of truth
 
@@ -27,13 +56,8 @@ module descriptions are maintained alongside the source layout:
 - [HSV Picker](../../src/hsv_picker/README.md)
 - [Hardware services](../../src/hardware/README.md)
 - [Shared tools](../../src/tools/README.md)
+- [Editable Structurizr workspace](workspace.dsl)
 
-When code changes, update the corresponding module documentation first, then
-reconcile this C4 model with those documents and the implementation.
-
-## Rendering
-
-The model is authored in [Structurizr DSL](workspace.dsl). It can be opened
-with Structurizr Lite or rendered with the Structurizr CLI. The DSL file is
-the editable source for all views; generated images are intentionally not
-checked in, avoiding stale diagram exports.
+The DSL is the editable architecture model. The checked-in SVG files are
+static viewing copies and must be updated whenever the corresponding model
+views change.
