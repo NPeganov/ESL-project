@@ -8,6 +8,10 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
             logMonitor = container "Log monitor" "Displays diagnostic messages from the USB logging CDC ACM interface." "Serial monitor"
         }
 
+        nrfSdk = softwareSystem "Nordic nRF5 SDK" "External driver and runtime library used by the firmware." {
+            sdkServices = container "Drivers and services" "USBD/CDC ACM, logger, GPIOTE, app_timer, clock, PWM and NVMC APIs." "C library"
+        }
+
         firmwareSystem = softwareSystem "HSV Picker firmware" "Single embedded firmware image for nRF52840 / PCA10059." {
             firmware = container "Firmware image" "Bare-metal embedded application; all project modules execute in one image." "C / nRF5 SDK" {
 
@@ -70,6 +74,7 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
         operator -> terminalApp "Enters commands and reads CLI responses"
         operator -> firmwareSystem "Uses the physical button"
 
+        firmware -> sdkServices "Uses Nordic SDK drivers and runtime services"
         terminalApp -> firmware "USB CDC ACM command channel"
         firmware -> logMonitor "USB CDC ACM diagnostic log channel"
 
@@ -102,6 +107,10 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
         colors -> utf8 "UTF-8 validation and lowercase normalization"
 
         button -> buttonHw "btn_hw_init(), btn_hw_start(); bool pressed callback"
+        button -> sdkServices "app_timer_create/start/stop()"
+        buttonHw -> sdkServices "nrfx_gpiote_*(), nrf_gpio_pin_read()"
+        clockService -> sdkServices "nrf_drv_clock_*()"
+        timerService -> sdkServices "app_timer_init()"
         button -> timerService "app_timer framework; HOLD and double-press timers"
 
         ledControl -> ledsPwm "leds_pwm_init(), set/get color and brightness"
@@ -113,8 +122,11 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
         yellowControl -> ledsPwm "Yellow brightness set/get"
         ledsPwm -> color "RGB/HSV conversion and percent scaling"
         ledsPwm -> pwm "pwm_init(), pwm_set()"
+        pwm -> sdkServices "nrfx_pwm_init(), nrfx_pwm_simple_playback()"
 
         terminal -> usbPort "usb_port_init(), usb_port_process(), usb_port_write()"
+        usbPort -> sdkServices "app_usbd_*(), app_usbd_cdc_acm_*()"
+        logger -> sdkServices "NRF_LOG_*(), USB logging backend"
         terminal -> decoder "control_decoder_parse()"
         terminal -> eol "eol_detector_init(), eol_detector_process()"
         terminal -> editor "editor_init(), editing and refresh API"
@@ -124,6 +136,7 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
         usbPort -> clockService "clock_service_init() in standalone USB mode without USB logger"
 
         storage -> flashAccess "Flash word access and page erase"
+        flashAccess -> sdkServices "nrfx_nvmc_*()"
         storage -> layout "Page selection and record layout"
         storage -> loader "load_page()"
         storage -> rotation "page_rotate(), compacted size"
@@ -182,6 +195,9 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
                 deploymentNode "nRF52840" "ARM Cortex-M4 MCU" "Microcontroller" {
                     containerInstance firmware
                     infrastructureNode "Internal Flash" "Two 4 KB pages used by flash_storage" "Non-volatile memory"
+                    infrastructureNode "PWM0" "Four-channel LED PWM peripheral" "nRF52840 peripheral"
+                    infrastructureNode "GPIOTE" "Button edge detection" "nRF52840 peripheral"
+                    infrastructureNode "USBD" "USB device controller and CDC ACM endpoints" "nRF52840 peripheral"
                 }
             }
             autoLayout lr
