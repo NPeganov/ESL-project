@@ -11,7 +11,6 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
             firmwareImage = container "Firmware image" "The complete application and platform code running on the nRF52840." "C / nRF52840" {
 
                 main = component "Application entry point" "Orders initialization and services CLI, deferred color persistence, and logging in the main loop." "C"
-
                 hsvPicker = component "HSV Picker" "Owns user modes, button-event policy, initial color selection, and the public current-color API." "C"
                 pickerState = component "HSV Picker state" "Loads and schedules persistence of the current HSV value." "C"
 
@@ -69,9 +68,12 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
                 cli -> usbTerminal "Registers the line callback and writes responses"
                 cli -> hsvPicker "Reads, sets, and applies the current color"
                 cli -> colorsCollection "Adds, deletes, lists, and finds named colors"
+                usbTerminal -> cli "Invokes the completed-line handler"
                 usbTerminal -> usbPort "Receives and transmits terminal bytes"
+                usbPort -> usbTerminal "Delivers received bytes"
+                usbHost -> usbPort "Sends terminal input over USB CDC ACM"
                 usbLogger -> usbHost "Sends deferred diagnostic log output"
-                usbPort -> usbHost "Exchanges terminal data over USB CDC ACM"
+                usbPort -> usbHost "Transmits terminal data over USB CDC ACM"
             }
         }
 
