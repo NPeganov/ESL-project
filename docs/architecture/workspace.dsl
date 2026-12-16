@@ -78,8 +78,11 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
         }
 
         operator -> firmware "Uses the button and observes LED indications"
+        operator -> firmwareImage "Interacts with the running firmware"
         operator -> usbHost "Enters CLI commands when the CLI is enabled"
         usbHost -> firmware "Carries CLI input over USB CDC ACM"
+        usbHost -> firmwareImage "Exchanges terminal data over USB CDC ACM"
+        firmwareImage -> usbHost "Sends terminal responses and diagnostic logs"
     }
 
     views {
