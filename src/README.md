@@ -25,3 +25,5 @@
 - [hsv_picker/](hsv_picker/README.md) — прикладная логика, состояние, CLI,
   коллекция цветов и LED control.
 - [tools/](tools/README.md) — повторно используемые программные модули.
+- [C4 diagrams](../docs/architecture/README.md) — визуальная модель контекста,
+  контейнера, компонентов и динамических сценариев.
