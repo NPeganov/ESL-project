@@ -15,13 +15,13 @@ typedef enum {
     PWM_CHANNEL_3
 } pwm_channel_t;
 
-// Defines which GPIO level is considered active for a channel.
+// Selects whether the active portion of a channel's PWM signal is high or low.
 typedef enum {
     PWM_POLARITY_ACTIVE_HIGH,
     PWM_POLARITY_ACTIVE_LOW
 } pwm_polarity_t;
 
-// GPIO pin and active-level configuration for one PWM channel.
+// GPIO pin and active-signal polarity configuration for one PWM channel.
 typedef struct {
     uint8_t pin;
     pwm_polarity_t polarity;
@@ -29,16 +29,13 @@ typedef struct {
 
 // Configuration shared by all channels of the PWM peripheral.
 typedef struct {
-    // Requested PWM frequency in hertz. The fastest suitable clock is selected.
-    uint32_t frequency_hz;
-
     // Pin and polarity settings, indexed by pwm_channel_t.
     pwm_channel_config_t channels[PWM_CHANNEL_COUNT];
 } pwm_config_t;
 
 // Initialize the PWM peripheral. All channels start with zero duty.
 // Call once before using pwm_set().
-// Return false if the frequency is unsupported or the nrfx driver cannot be started.
+// Return false if the nrfx driver cannot be started.
 // The configuration pointer, pins, and polarity values must be valid.
 bool pwm_init(pwm_config_t const *config);
 

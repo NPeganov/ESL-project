@@ -7,66 +7,56 @@
 #include "nrfx_pwm.h"
 
 #include "pwm.h"
-#include "internal/pwm_internal.h"
 
-#define PWM_IRQ_PRIORITY 6
-#define PWM_UPDATE_INTERVAL_MS 10
-#define PWM_MILLISECONDS_PER_SECOND 1000
+#define PWM_IRQ_PRIORITY 6                         // Interrupt priority.
+#define PWM_BASE_CLOCK NRF_PWM_CLK_1MHz            // Peripheral base clock.
+#define PWM_BASE_CLOCK_HZ 1000000                  // Base clock frequency in Hz.
+#define PWM_FREQUENCY_HZ 1000                      // PWM output frequency in Hz.
+#define PWM_TOP_VALUE (PWM_BASE_CLOCK_HZ / PWM_FREQUENCY_HZ - 1) // Counter top value.
+#define PWM_UPDATE_INTERVAL_MS 10                  // Duty update interval.
+#define PWM_UPDATE_PERIODS (PWM_FREQUENCY_HZ * PWM_UPDATE_INTERVAL_MS / 1000) // PWM periods per update.
+#define PWM_COMPARE_POLARITY_MASK 0x8000           // Compare value polarity bit.
 
-static nrfx_pwm_t m_pwm = NRFX_PWM_INSTANCE(0);
-static bool m_channel_active_low[PWM_CHANNEL_COUNT];
-static nrf_pwm_values_individual_t m_sequence_values;
-static volatile uint8_t m_duty[PWM_CHANNEL_COUNT];
-static uint16_t m_top_value;
-static uint32_t m_update_periods;
+static nrfx_pwm_t m_pwm = NRFX_PWM_INSTANCE(0);             // PWM peripheral instance.
+static bool m_channel_active_low[PWM_CHANNEL_COUNT];       // Active-low channel flags.
+static nrf_pwm_values_individual_t m_sequence_values;       // Values used by the playback sequence.
+static volatile uint8_t m_duty[PWM_CHANNEL_COUNT];          // Latest requested channel duties.
 
 // Configure channel pins, polarity, and initial duty values.
 static void pwm_channels_configure(
     pwm_config_t const *config,
     nrfx_pwm_config_t *nrfx_config);
 
-// Initialize the nrfx driver and start looping sequence playback.
+// Convert one logical duty value to the nRF PWM compare value.
+static uint16_t pwm_channel_compare_value(
+    uint8_t duty,
+    bool active_low);
+
+// Update all sequence compare values from the current duties.
+static void pwm_sequence_update(void);
+
+// Initialize the nrfx driver and start playback.
 static bool pwm_driver_start(nrfx_pwm_config_t const *config);
 
-// Handle sequence-end events and refresh playback values periodically.
+// Refresh sequence values at the configured update interval.
 static void pwm_playback_event_handler(nrfx_pwm_evt_type_t event);
 
-// Select hardware timing, configure all channels, then start PWM playback.
+// Initialize the fixed PWM timing and channels.
 bool pwm_init(pwm_config_t const *config) {
-    pwm_timing_t timing;
     nrfx_pwm_config_t nrfx_config;
 
     ASSERT(config != NULL);
 
-    // Configure the common operating mode used by all four channels.
+    // Fixed 1 MHz base clock and 1 kHz PWM frequency.
+    nrfx_config.base_clock = PWM_BASE_CLOCK;
+    nrfx_config.top_value = PWM_TOP_VALUE;
     nrfx_config.irq_priority = PWM_IRQ_PRIORITY;
     nrfx_config.count_mode = NRF_PWM_MODE_UP;
     nrfx_config.load_mode = NRF_PWM_LOAD_INDIVIDUAL;
     nrfx_config.step_mode = NRF_PWM_STEP_AUTO;
 
-    // Reject frequencies that cannot be represented by the PWM hardware.
-    if (!pwm_timing_select(config->frequency_hz, &timing))
-        return false;
-
-    m_top_value = timing.top_value;
-    nrfx_config.base_clock = timing.base_clock;
-    nrfx_config.top_value = timing.top_value;
-
-    // Copy pin and polarity settings into the driver's configuration.
     pwm_channels_configure(config, &nrfx_config);
-
-    // Convert the refresh interval to a number of PWM periods.
-    // Use the rounded hardware frequency to account for timing quantization.
-    m_update_periods = (
-        timing.actual_frequency_hz * PWM_UPDATE_INTERVAL_MS +
-        PWM_MILLISECONDS_PER_SECOND / 2) / PWM_MILLISECONDS_PER_SECOND;
-
-    if (m_update_periods == 0)
-        m_update_periods = 1;
-
-    // Prepare the initial all-zero sequence before starting the peripheral.
-    pwm_sequence_update(
-        &m_sequence_values, m_duty, m_top_value, m_channel_active_low);
+    pwm_sequence_update();
 
     return pwm_driver_start(&nrfx_config);
 }
@@ -74,7 +64,7 @@ bool pwm_init(pwm_config_t const *config) {
 void pwm_set(pwm_channel_t channel, uint8_t duty) {
     ASSERT((uint32_t)channel < PWM_CHANNEL_COUNT);
 
-    // The playback handler copies the latest duty values into the sequence.
+    // The handler copies the latest duty into the PWM sequence.
     m_duty[channel] = duty;
 }
 
@@ -87,33 +77,60 @@ static void pwm_channels_configure(
         ASSERT(config->channels[i].polarity == PWM_POLARITY_ACTIVE_HIGH ||
                config->channels[i].polarity == PWM_POLARITY_ACTIVE_LOW);
 
-        // Keep the logical polarity for compare-value calculation.
         m_duty[i] = 0;
         m_channel_active_low[i] =
             config->channels[i].polarity == PWM_POLARITY_ACTIVE_LOW;
 
         nrfx_config->output_pins[i] = config->channels[i].pin;
 
-        // Configure the peripheral output inversion for the physical pin.
+        // Invert the pin output for channels whose active level is low.
         if (m_channel_active_low[i])
             nrfx_config->output_pins[i] |= NRFX_PWM_PIN_INVERTED;
     }
 }
 
+static uint16_t pwm_channel_compare_value(
+    uint8_t duty,
+    bool active_low) {
+
+    // Scale 0..255 to 0..top_value, rounding to the nearest tick.
+    uint32_t active_ticks =
+        ((uint32_t)duty * PWM_TOP_VALUE + UINT8_MAX / 2) / UINT8_MAX;
+
+    // In up-counting mode, compare value defines the inactive time.
+    uint16_t compare_value = PWM_TOP_VALUE - active_ticks;
+
+    // Set the compare polarity bit for active-low channels.
+    if (active_low)
+        compare_value |= PWM_COMPARE_POLARITY_MASK;
+
+    return compare_value;
+}
+
+static void pwm_sequence_update(void) {
+    m_sequence_values.channel_0 =
+        pwm_channel_compare_value(m_duty[0], m_channel_active_low[0]);
+    m_sequence_values.channel_1 =
+        pwm_channel_compare_value(m_duty[1], m_channel_active_low[1]);
+    m_sequence_values.channel_2 =
+        pwm_channel_compare_value(m_duty[2], m_channel_active_low[2]);
+    m_sequence_values.channel_3 =
+        pwm_channel_compare_value(m_duty[3], m_channel_active_low[3]);
+}
+
 static bool pwm_driver_start(nrfx_pwm_config_t const *config) {
     nrf_pwm_sequence_t sequence;
 
-    // The driver owns the peripheral setup; do not start playback on failure.
     if (nrfx_pwm_init(&m_pwm, config, pwm_playback_event_handler) != NRFX_SUCCESS)
         return false;
 
-    // The sequence values are updated in place by the playback handler.
+    // One sequence is used for continuous playback.
     sequence.values.p_individual = &m_sequence_values;
     sequence.length = PWM_CHANNEL_COUNT;
     sequence.repeats = 0;
     sequence.end_delay = 0;
 
-    // Loop continuously and request callbacks at sequence boundaries.
+    // Signal both sequence boundaries used by simple playback.
     nrfx_pwm_simple_playback(
         &m_pwm,
         &sequence,
@@ -129,15 +146,14 @@ static bool pwm_driver_start(nrfx_pwm_config_t const *config) {
 static void pwm_playback_event_handler(nrfx_pwm_evt_type_t event) {
     static uint32_t periods_since_update;
 
-    // Ignore events unrelated to the looping sequence boundaries.
+    // Ignore events other than sequence-end events.
     if (event != NRFX_PWM_EVT_END_SEQ0 && event != NRFX_PWM_EVT_END_SEQ1)
         return;
 
-    // Refresh the sequence only after the configured number of periods.
-    if (++periods_since_update < m_update_periods)
+    // Refresh the sequence every 10 ms.
+    if (++periods_since_update < PWM_UPDATE_PERIODS)
         return;
 
     periods_since_update = 0;
-    pwm_sequence_update(
-        &m_sequence_values, m_duty, m_top_value, m_channel_active_low);
+    pwm_sequence_update();
 }

@@ -3,6 +3,8 @@ TARGETS          := nrf52840_xxaa
 OUTPUT_DIRECTORY := _build
 DFU_PACKAGE      := $(OUTPUT_DIRECTORY)/nrf52840_xxaa.dfu
 DFU_PORT         ?= /dev/ttyACM0
+USB_LOGGER_ENABLED ?= 1
+ESTC_USB_CLI_ENABLED ?= 1
 
 
 SDK_ROOT ?= ../esl-nsdk
@@ -13,7 +15,6 @@ $(OUTPUT_DIRECTORY)/nrf52840_xxaa.out: \
 
 # Source files common to all targets
 SRC_FILES += \
-  $(SDK_ROOT)/modules/nrfx/drivers/src/nrfx_systick.c \
   $(SDK_ROOT)/modules/nrfx/drivers/src/nrfx_gpiote.c \
   $(SDK_ROOT)/modules/nrfx/drivers/src/nrfx_pwm.c \
   $(SDK_ROOT)/components/libraries/timer/app_timer2.c \
@@ -32,20 +33,34 @@ SRC_FILES += \
   $(SDK_ROOT)/components/libraries/util/app_error.c \
   $(SDK_ROOT)/components/libraries/util/app_error_weak.c \
   $(SDK_ROOT)/components/libraries/strerror/nrf_strerror.c \
+  $(SDK_ROOT)/modules/nrfx/drivers/src/nrfx_nvmc.c \
   $(PROJ_DIR)/main.c \
+  $(PROJ_DIR)/hardware/usb_port/usb_port.c \
+  $(PROJ_DIR)/hardware/clock_service/clock_service.c \
+  $(PROJ_DIR)/tools/usb_terminal/usb_terminal.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/eol_detector.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/command_history.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/control_decoder.c \
+  $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
+  $(PROJ_DIR)/tools/flash_storage/flash_storage.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/flash_access.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/storage_layout.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/page_loader.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/storage_state.c \
+  $(PROJ_DIR)/tools/flash_storage/internal/page_rotation.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker.c \
+  $(PROJ_DIR)/hsv_picker/hsv_picker_state.c \
   $(PROJ_DIR)/hardware/pwm/pwm.c \
-  $(PROJ_DIR)/hardware/pwm/internal/pwm_internal.c \
-  $(PROJ_DIR)/hardware/leds_gpio/leds_gpio.c \
-  $(PROJ_DIR)/leds/leds_pwm.c \
+  $(PROJ_DIR)/tools/leds/leds_pwm.c \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control.c \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control_hsv.c \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control_yellow.c \
-  $(PROJ_DIR)/leds/internal/color.c \
-  $(PROJ_DIR)/timer_service/timer_service.c \
-  $(PROJ_DIR)/btn/btn.c \
-  $(PROJ_DIR)/btn/btn_hw.c \
-  $(PROJ_DIR)/log/log.c \
+  $(PROJ_DIR)/tools/common_utils/color.c \
+  $(PROJ_DIR)/tools/common_utils/utf8_support.c \
+  $(PROJ_DIR)/hardware/timer_service/timer_service.c \
+  $(PROJ_DIR)/tools/btn/btn.c \
+  $(PROJ_DIR)/tools/btn/btn_hw.c \
+  $(PROJ_DIR)/tools/usb_logger/usb_logger.c \
   $(SDK_ROOT)/components/libraries/usbd/app_usbd.c \
   $(SDK_ROOT)/components/libraries/usbd/app_usbd_core.c \
   $(SDK_ROOT)/components/libraries/usbd/app_usbd_string_desc.c \
@@ -62,7 +77,15 @@ SRC_FILES += \
   $(SDK_ROOT)/external/fprintf/nrf_fprintf_format.c \
   $(SDK_ROOT)/external/utf_converter/utf.c \
   $(SDK_ROOT)/modules/nrfx/mdk/gcc_startup_nrf52840.S \
-  $(SDK_ROOT)/modules/nrfx/mdk/system_nrf52840.c \
+  $(SDK_ROOT)/modules/nrfx/mdk/system_nrf52840.c
+
+# Include the USB CLI only when it is enabled.
+ifeq ($(ESTC_USB_CLI_ENABLED),1)
+SRC_FILES += \
+  $(PROJ_DIR)/hsv_picker/colors_collection/colors_collection.c \
+  $(PROJ_DIR)/hsv_picker/cli/hsv_picker_cli.c \
+  $(PROJ_DIR)/hsv_picker/cli/internal/command_parser.c
+endif
 
 # Include folders common to all targets
 INC_FOLDERS += \
@@ -78,10 +101,10 @@ INC_FOLDERS += \
   $(SDK_ROOT)/modules/nrfx/hal \
   $(SDK_ROOT)/modules/nrfx \
   $(SDK_ROOT)/modules/nrfx/soc \
-  $(SDK_ROOT)/components/libraries/delay \
   $(SDK_ROOT)/integration/nrfx \
   $(SDK_ROOT)/integration/nrfx/legacy \
   $(SDK_ROOT)/components/libraries/timer \
+  $(SDK_ROOT)/components/libraries/delay \
   $(SDK_ROOT)/components/libraries/atomic \
   $(SDK_ROOT)/components/libraries/ringbuf \
   $(SDK_ROOT)/components/libraries/atomic_fifo \
@@ -97,10 +120,7 @@ INC_FOLDERS += \
   $(SDK_ROOT)/components/libraries/log \
   $(SDK_ROOT)/components/libraries/log/src \
   $(SDK_ROOT)/components/drivers_nrf/nrf_soc_nosd \
-  $(SDK_ROOT)/components/boards \
-
-# Libraries common to all targets
-LIB_FILES += \
+  $(SDK_ROOT)/components/boards
 
 # Optimization flags
 OPT = -O3 -g3
@@ -115,12 +135,16 @@ CFLAGS += -DCONFIG_GPIO_AS_PINRESET
 CFLAGS += -DFLOAT_ABI_HARD
 CFLAGS += -DMBR_PRESENT
 CFLAGS += -DNRF52840_XXAA
+ifdef USB_LOGGER_ENABLED
+CFLAGS += -DUSB_LOGGER_ENABLED
+endif
+CFLAGS += -DESTC_USB_CLI_ENABLED=$(ESTC_USB_CLI_ENABLED)
 CFLAGS += -DUSE_APP_CONFIG
 CFLAGS += -mcpu=cortex-m4
 CFLAGS += -mthumb -mabi=aapcs
 CFLAGS += -Wall -Werror
 CFLAGS += -mfloat-abi=hard -mfpu=fpv4-sp-d16
-# keep every function in a separate section, this allows linker to discard unused ones
+# Keep functions in separate sections so the linker can discard unused ones.
 CFLAGS += -ffunction-sections -fdata-sections -fno-strict-aliasing
 CFLAGS += -fno-builtin -fshort-enums
 

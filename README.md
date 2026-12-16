@@ -1,45 +1,45 @@
 # ESL-project
 
-Приложение HSV color picker для nRF52840 на плате PCA10059.
+Прошивка HSV color picker для nRF52840 на плате PCA10059 (nRF52840 Dongle).
+
+## Назначение
+
+Устройство позволяет изменять цвет RGB LED по модели HSV с помощью одной кнопки, сохранять текущий цвет и управлять коллекцией именованных цветов через USB CLI.
 
 ## Сборка и прошивка
 
-SDK ожидается в `../esl-nsdk`.
+SDK ожидается в каталоге `../esl-nsdk`. Проект использует GCC toolchain и DFU через USB.
 
 ```sh
 make clean && make
 make dfu
 ```
 
-## Структура
+CLI включён по умолчанию. Для сборки без CLI:
 
-- `src/main.c` — точка входа и основной цикл.
-- `src/hsv_picker/` — пользовательские режимы HSV Picker.
-- `src/nvm_log/` — одностраничный журнал 32-битных записей в Application Data Area.
-- `src/hsv_picker/leds_control/` — изменение HSV и индикация жёлтым LED.
-- `src/btn/` — аппаратный debounce и логические события PRESS/RELEASE/SINGLE_PRESS/DOUBLE_PRESS/HOLD.
-- `src/leds/` — RGB/HSV и LED PWM abstraction.
-- `src/hardware/pwm/` — низкоуровневый nRF PWM driver.
-- `src/hardware/leds_gpio/` — независимый GPIO LED driver.
-- `src/timer_service/` — общая инициализация LFCLK/app_timer.
-- `src/log/` — deferred logging через USB CDC ACM.
+```sh
+make clean && make ESTC_USB_CLI_ENABLED=0
+```
 
-## Документация
+## Архитектура и документация
 
-Главный документ — [сквозное описание приложения](src/main.md). Он объясняет архитектуру и весь путь от запуска приложения и действий пользователя до физических PWM-выходов.
+- [Сквозное описание прошивки](src/main.md) — устройство приложения, запуск, события, данные и аппаратные цепочки.
+- [Правила и структура документации](docs/README.md).
+- [Документация модулей](docs/modules/README.md).
+- [C4-модель](docs/architecture/workspace.dsl) — Structurizr DSL.
+- [C4-диаграммы и их состав](docs/architecture/README.md).
 
-Документация отдельных модулей:
+## Основные каталоги исходников
 
-- [HSV Picker](src/hsv_picker/hsv_picker.md)
-- [NVM log](src/nvm_log/nvm_log.md)
-- [Button subsystem](src/btn/README.md), [btn](src/btn/btn.md), [btn_hw](src/btn/btn_hw.md)
-- [LED control facade](src/hsv_picker/leds_control/leds_control.md)
-- [HSV controller](src/hsv_picker/leds_control/leds_control_hsv.md)
-- [Yellow LED controller](src/hsv_picker/leds_control/leds_control_yellow.md)
-- [LED PWM driver](src/leds/leds_pwm.md), [color conversion](src/leds/internal/color.md)
-- [Hardware PWM](src/hardware/pwm/pwm.md)
-- [GPIO LED driver](src/hardware/leds_gpio/leds_gpio.md)
-- [Timer service](src/timer_service/timer_service.md)
-- [Logging](src/log/log.md)
+- `src/hsv_picker/` — прикладная логика HSV Picker, состояние цвета, CLI и коллекция цветов.
+- `src/tools/flash_storage/` — общее двухстраничное Flash-хранилище.
+- `src/tools/usb_terminal/` — приём, редактирование и обработка строк USB-терминала.
+- `src/tools/usb_logger/` — deferred logging через USB CDC ACM.
+- `src/tools/btn/` — аппаратный debounce и логические события кнопки.
+- `src/tools/leds/` — логический RGB/HSV и LED PWM-слой.
+- `src/tools/common_utils/` — преобразования цветов и UTF-8.
+- `src/hardware/` — USB CDC ACM transport, PWM, clock и timer services.
 
-Исходный код в этой ветке не является самостоятельной версией приложения; документация сверяется с актуальной реализацией приложения в ветке `main`.
+## Версия документации
+
+Документация в ветке `documentation` описывает исходники ветки `workshop-8`, коммит `c00df6fe17e196e21083ebf8a452bf09e6a77afc`. При последующем изменении реализации документация должна обновляться относительно нового исходного коммита.

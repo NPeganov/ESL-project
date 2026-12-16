@@ -1,0 +1,21 @@
+#ifndef _TERMINAL_ESCAPE_H_
+#define _TERMINAL_ESCAPE_H_
+
+#define TERMINAL_ESCAPE_CHARACTER                0x1B
+#define TERMINAL_CSI_SEQUENCE_START             '['
+#define TERMINAL_CSI_CURSOR_FORWARD             'C'
+#define TERMINAL_CSI_CURSOR_BACKWARD            'D'
+#define TERMINAL_CSI_CURSOR_UP                  'A'
+#define TERMINAL_CSI_CURSOR_DOWN                'B'
+#define TERMINAL_CSI_CURSOR_HOME                'H'
+#define TERMINAL_CSI_CURSOR_END                 'F'
+#define TERMINAL_CSI_ERASE_LINE                 'K'
+#define TERMINAL_CSI_INSERT_PARAMETER           2
+#define TERMINAL_CSI_DELETE_PARAMETER           3
+#define TERMINAL_CSI_DELETE_FINAL_BYTE          '~'
+#define TERMINAL_CSI_PARAMETER_MAX_VALUE        999
+#define TERMINAL_CSI_FINAL_BYTE_RANGE(byte) ((byte) >= 0x40 && (byte) <= 0x7E)
+#define TERMINAL_BS_CHARACTER                   0x08 // backspace
+#define TERMINAL_DEL_CHARACTER                  0x7F // alternative backspace
+
+#endif
