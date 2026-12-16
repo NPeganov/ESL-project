@@ -48,7 +48,8 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
                 hsvPicker -> ledsControl "Sets the current color and starts/stops adjustments"
                 hsvPicker -> timerService "Initializes timer support"
                 button -> buttonHw "Uses confirmed hardware button state"
-                buttonHw -> timerService "Uses debounce timing"
+                button -> timerService "Uses app_timer for hold and double-press timing"
+                buttonHw -> timerService "Uses app_timer for debounce timing"
                 timerService -> clockService "Uses the low-frequency clock"
 
                 ledsControl -> timerService "Runs the shared periodic callback"
