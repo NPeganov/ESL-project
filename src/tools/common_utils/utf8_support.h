@@ -7,8 +7,7 @@
 
 // Validate one UTF-8 code point and return its byte length.
 // sequence_length is updated only when the sequence is valid.
-bool utf8_sequence_is_valid(uint8_t const *text, size_t remaining, size_t
-    *sequence_length);
+bool utf8_sequence_is_valid(uint8_t const *text, size_t remaining, size_t *sequence_length);
 
 // Convert ASCII and Cyrillic uppercase letters to lowercase.
 // The input must be a NUL-terminated UTF-8 string. Empty names are rejected.

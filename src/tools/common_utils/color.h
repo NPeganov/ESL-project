@@ -34,12 +34,10 @@ typedef struct {
 #define COLOR_HSV_DATA_SIZE 4
 
 // Validate RGB channels in red, green, blue order.
-color_parameter_t color_validate_rgb(uint16_t red, uint16_t green, uint16_t
-    blue);
+color_parameter_t color_validate_rgb(uint16_t red, uint16_t green, uint16_t blue);
 
 // Validate HSV components in hue, saturation, value order.
-color_parameter_t color_validate_hsv(uint16_t hue, uint16_t saturation,
-    uint16_t value);
+color_parameter_t color_validate_hsv(uint16_t hue, uint16_t saturation, uint16_t value);
 
 // Return the allowed range for a color parameter.
 color_range_t color_get_range(color_parameter_t parameter);

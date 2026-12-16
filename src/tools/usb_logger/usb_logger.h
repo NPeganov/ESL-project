@@ -11,8 +11,11 @@ void usb_logger_init(void);
 void usb_logger_process(void);
 
 // Application logging interface.
-#define LOG_INFO(...)    NRF_LOG_INFO(__VA_ARGS__)
-#define LOG_WARNING(...) NRF_LOG_WARNING(__VA_ARGS__)
-#define LOG_ERROR(...)   NRF_LOG_ERROR(__VA_ARGS__)
+#define log_info(...)  NRF_LOG_INFO(__VA_ARGS__)
+#define log_warn(...)  NRF_LOG_WARNING(__VA_ARGS__)
+#define log_error(...) NRF_LOG_ERROR(__VA_ARGS__)
+
+// Copy a temporary string into the deferred log buffer.
+char const *log_string(char const *text);
 
 #endif

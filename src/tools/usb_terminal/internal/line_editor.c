@@ -77,8 +77,7 @@ bool editor_insert_byte(uint8_t byte) {
 void editor_handle_backspace(void) {
     if (m_cursor_position == 0) return;
 
-    size_t char_size = utf8_get_previous_char_size(
-        m_line, m_cursor_position);
+    size_t char_size = utf8_get_previous_char_size(m_line, m_cursor_position);
 
     memmove(&m_line[m_cursor_position - char_size],
         &m_line[m_cursor_position],
@@ -93,8 +92,7 @@ void editor_handle_backspace(void) {
 void editor_handle_delete(void) {
     if (m_cursor_position >= m_line_size) return;
 
-    size_t char_size = utf8_get_next_char_size(
-        &m_line[m_cursor_position]);
+    size_t char_size = utf8_get_next_char_size(&m_line[m_cursor_position]);
 
     memmove(&m_line[m_cursor_position],
         &m_line[m_cursor_position + char_size],
@@ -108,8 +106,7 @@ void editor_handle_delete(void) {
 void editor_move_left(void) {
     if (m_cursor_position == 0) return;
 
-    m_cursor_position -= utf8_get_previous_char_size(
-        m_line, m_cursor_position);
+    m_cursor_position -= utf8_get_previous_char_size(m_line, m_cursor_position);
     move_terminal_cursor(1, TERMINAL_CSI_CURSOR_BACKWARD);
 }
 
@@ -117,8 +114,7 @@ void editor_move_left(void) {
 void editor_move_right(void) {
     if (m_cursor_position >= m_line_size) return;
 
-    m_cursor_position += utf8_get_next_char_size(
-        &m_line[m_cursor_position]);
+    m_cursor_position += utf8_get_next_char_size(&m_line[m_cursor_position]);
     move_terminal_cursor(1, TERMINAL_CSI_CURSOR_FORWARD);
 }
 
@@ -126,8 +122,7 @@ void editor_move_right(void) {
 void editor_move_home(void) {
     if (m_cursor_position == 0) return;
 
-    size_t distance = utf8_count_characters(
-        m_line, 0, m_cursor_position);
+    size_t distance = utf8_count_characters(m_line, 0, m_cursor_position);
     m_cursor_position = 0;
     move_terminal_cursor(distance, TERMINAL_CSI_CURSOR_BACKWARD);
 }
@@ -136,8 +131,7 @@ void editor_move_home(void) {
 void editor_move_end(void) {
     if (m_cursor_position == m_line_size) return;
 
-    size_t distance = utf8_count_characters(
-        m_line, m_cursor_position, m_line_size);
+    size_t distance = utf8_count_characters(m_line, m_cursor_position, m_line_size);
     m_cursor_position = m_line_size;
     move_terminal_cursor(distance, TERMINAL_CSI_CURSOR_FORWARD);
 }
@@ -161,8 +155,7 @@ void editor_refresh_line(void) {
     uint8_t cursor_move_sequence[8];
     size_t cursor_move_sequence_size = create_cursor_move_sequence(
         cursor_move_sequence,
-        utf8_count_characters(
-            m_line, m_cursor_position, m_line_size),
+        utf8_count_characters(m_line, m_cursor_position, m_line_size),
         TERMINAL_CSI_CURSOR_BACKWARD);
     memcpy(&output[output_size], cursor_move_sequence, cursor_move_sequence_size);
     output_size += cursor_move_sequence_size;

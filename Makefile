@@ -5,8 +5,6 @@ DFU_PACKAGE      := $(OUTPUT_DIRECTORY)/nrf52840_xxaa.dfu
 DFU_PORT         ?= /dev/ttyACM0
 USB_LOGGER_ENABLED ?= 1
 ESTC_USB_CLI_ENABLED ?= 1
-ESTC_FLASH_STORAGE_POC_ENABLED ?= 0
-ESTC_COLORS_COLLECTION_TEST_ENABLED ?= 0
 
 
 SDK_ROOT ?= ../esl-nsdk
@@ -44,9 +42,7 @@ SRC_FILES += \
   $(PROJ_DIR)/tools/usb_terminal/internal/command_history.c \
   $(PROJ_DIR)/tools/usb_terminal/internal/control_decoder.c \
   $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
-  $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
   $(PROJ_DIR)/tools/flash_storage/flash_storage.c \
-  $(PROJ_DIR)/hsv_picker/colors_collection/colors_collection.c \
   $(PROJ_DIR)/tools/flash_storage/internal/flash_access.c \
   $(PROJ_DIR)/tools/flash_storage/internal/storage_layout.c \
   $(PROJ_DIR)/tools/flash_storage/internal/page_loader.c \
@@ -54,7 +50,6 @@ SRC_FILES += \
   $(PROJ_DIR)/tools/flash_storage/internal/page_rotation.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker.c \
   $(PROJ_DIR)/hsv_picker/hsv_picker_state.c \
-  $(PROJ_DIR)/hsv_picker/hsv_picker_log.c \
   $(PROJ_DIR)/hardware/pwm/pwm.c \
   $(PROJ_DIR)/tools/leds/leds_pwm.c \
   $(PROJ_DIR)/hsv_picker/leds_control/leds_control.c \
@@ -84,62 +79,12 @@ SRC_FILES += \
   $(SDK_ROOT)/modules/nrfx/mdk/gcc_startup_nrf52840.S \
   $(SDK_ROOT)/modules/nrfx/mdk/system_nrf52840.c
 
-# Keep the storage test build independent from application modules.
-ifeq ($(ESTC_FLASH_STORAGE_POC_ENABLED),1)
-SRC_FILES := $(filter-out \
-  $(PROJ_DIR)/hardware/usb_port/usb_port.c \
-  $(PROJ_DIR)/hardware/clock_service/clock_service.c \
-  $(PROJ_DIR)/tools/usb_terminal/usb_terminal.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/eol_detector.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/command_history.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/control_decoder.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
-  $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
-  $(PROJ_DIR)/hsv_picker/hsv_picker.c \
-  $(PROJ_DIR)/hsv_picker/hsv_picker_state.c \
+# Include the USB CLI only when it is enabled.
+ifeq ($(ESTC_USB_CLI_ENABLED),1)
+SRC_FILES += \
   $(PROJ_DIR)/hsv_picker/colors_collection/colors_collection.c \
-  $(PROJ_DIR)/tools/common_utils/utf8_support.c \
-  $(PROJ_DIR)/hsv_picker/hsv_picker_log.c \
-  $(PROJ_DIR)/hardware/pwm/pwm.c \
-  $(PROJ_DIR)/tools/leds/leds_pwm.c \
-  $(PROJ_DIR)/hsv_picker/leds_control/leds_control.c \
-  $(PROJ_DIR)/hsv_picker/leds_control/leds_control_hsv.c \
-  $(PROJ_DIR)/hsv_picker/leds_control/leds_control_yellow.c \
-  $(PROJ_DIR)/tools/common_utils/color.c \
-  $(PROJ_DIR)/hardware/timer_service/timer_service.c \
-  $(PROJ_DIR)/tools/btn/btn.c \
-  $(PROJ_DIR)/tools/btn/btn_hw.c, \
-  $(SRC_FILES))
-SRC_FILES += $(PROJ_DIR)/tools/flash_storage_test/flash_storage_test.c
-endif
-
-# Build the collection harness without application hardware modules.
-ifeq ($(ESTC_COLORS_COLLECTION_TEST_ENABLED),1)
-SRC_FILES := $(filter-out \
-  $(PROJ_DIR)/hardware/usb_port/usb_port.c \
-  $(PROJ_DIR)/hardware/clock_service/clock_service.c \
-  $(PROJ_DIR)/tools/usb_terminal/usb_terminal.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/eol_detector.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/command_history.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/control_decoder.c \
-  $(PROJ_DIR)/tools/usb_terminal/internal/line_editor.c \
-  $(PROJ_DIR)/hsv_picker_cli/hsv_picker_cli.c \
-  $(PROJ_DIR)/hsv_picker/hsv_picker.c \
-  $(PROJ_DIR)/hsv_picker/hsv_picker_log.c \
-  $(PROJ_DIR)/hardware/pwm/pwm.c \
-  $(PROJ_DIR)/tools/leds/leds_pwm.c \
-  $(PROJ_DIR)/hsv_picker/leds_control/leds_control.c \
-  $(PROJ_DIR)/hsv_picker/leds_control/leds_control_hsv.c \
-  $(PROJ_DIR)/hsv_picker/leds_control/leds_control_yellow.c \
-  $(PROJ_DIR)/hardware/timer_service/timer_service.c \
-  $(PROJ_DIR)/tools/btn/btn.c \
-  $(PROJ_DIR)/tools/btn/btn_hw.c, \
-  $(SRC_FILES))
-SRC_FILES += $(PROJ_DIR)/tools/colors_collection_test/colors_collection_test.c
-endif
-
-ifeq ($(ESTC_FLASH_STORAGE_POC_ENABLED)$(ESTC_COLORS_COLLECTION_TEST_ENABLED),11)
-$(error Enable only one standalone test mode)
+  $(PROJ_DIR)/hsv_picker/cli/hsv_picker_cli.c \
+  $(PROJ_DIR)/hsv_picker/cli/internal/command_parser.c
 endif
 
 # Include folders common to all targets
@@ -194,14 +139,12 @@ ifdef USB_LOGGER_ENABLED
 CFLAGS += -DUSB_LOGGER_ENABLED
 endif
 CFLAGS += -DESTC_USB_CLI_ENABLED=$(ESTC_USB_CLI_ENABLED)
-CFLAGS += -DESTC_FLASH_STORAGE_POC_ENABLED=$(ESTC_FLASH_STORAGE_POC_ENABLED)
-CFLAGS += -DESTC_COLORS_COLLECTION_TEST_ENABLED=$(ESTC_COLORS_COLLECTION_TEST_ENABLED)
 CFLAGS += -DUSE_APP_CONFIG
 CFLAGS += -mcpu=cortex-m4
 CFLAGS += -mthumb -mabi=aapcs
 CFLAGS += -Wall -Werror
 CFLAGS += -mfloat-abi=hard -mfpu=fpv4-sp-d16
-# keep every function in a separate section, this allows linker to discard unused ones
+# Keep functions in separate sections so the linker can discard unused ones.
 CFLAGS += -ffunction-sections -fdata-sections -fno-strict-aliasing
 CFLAGS += -fno-builtin -fshort-enums
 

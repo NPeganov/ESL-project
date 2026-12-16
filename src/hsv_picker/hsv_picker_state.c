@@ -5,6 +5,7 @@
 
 #include "tools/flash_storage/flash_storage.h"
 #include "tools/common_utils/color.h"
+#include "tools/usb_logger/usb_logger.h"
 
 #include "hsv_picker_state.h"
 
@@ -65,6 +66,7 @@ bool picker_state_process(void) {
     color_hsv_t hsv;
     uint8_t data[COLOR_HSV_DATA_SIZE];
     bool save_pending;
+    flash_storage_result_t result;
 
     // Take a consistent snapshot and release the critical section early.
     CRITICAL_REGION_ENTER();
@@ -79,7 +81,19 @@ bool picker_state_process(void) {
     // Encode and persist outside the critical section.
     if (!color_hsv_encode(&hsv, data)) return false;
 
-    return flash_storage_write(
-        PICKER_STATE_CURRENT_COLOR_KEY, data, sizeof(data)) ==
-        FLASH_STORAGE_SUCCESS;
+    result = flash_storage_write(
+        PICKER_STATE_CURRENT_COLOR_KEY, data, sizeof(data));
+    if (result != FLASH_STORAGE_SUCCESS) {
+        log_error("Failed to save HSV color: H=%u S=%u V=%u",
+                      (unsigned int)hsv.hue,
+                      (unsigned int)hsv.saturation,
+                      (unsigned int)hsv.value);
+        return false;
+    }
+
+    log_info("Saved HSV color: H=%u S=%u V=%u",
+                 (unsigned int)hsv.hue,
+                 (unsigned int)hsv.saturation,
+                 (unsigned int)hsv.value);
+    return true;
 }

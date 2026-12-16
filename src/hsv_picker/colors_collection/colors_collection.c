@@ -3,16 +3,17 @@
 #include <stddef.h>
 #include <string.h>
 
+
 #include "tools/flash_storage/flash_storage.h"
 #include "tools/common_utils/color.h"
 #include "tools/common_utils/utf8_support.h"
+#include "tools/usb_logger/usb_logger.h"
 
 #include "colors_collection.h"
 
 #define CC_COLLECTION_STORAGE_KEY 2
-#define CC_COLLECTION_MAX_SIZE \
-    (1 + CC_MAX_COLORS * (1 + CC_MAX_NAME_LENGTH + \
-     COLOR_HSV_DATA_SIZE))
+#define CC_COLLECTION_MAX_SIZE (1 + CC_MAX_COLORS * (1 + CC_MAX_NAME_LENGTH + \
+                                 COLOR_HSV_DATA_SIZE))
 
 typedef struct {
     char name[CC_MAX_NAME_LENGTH + 1]; // Normalized UTF-8 name.
@@ -52,6 +53,8 @@ cc_result_t cc_init(void) {
     m_entry_count = entry_count;
     m_initialized = true;
 
+    log_info("Loaded named colors: %u",
+                 (unsigned int)m_entry_count);
     return CC_SUCCESS;
 }
 
@@ -130,6 +133,9 @@ cc_result_t cc_delete_color(char const *name) {
     memcpy(m_entries, entries, sizeof(m_entries));
     m_entry_count = target_index;
 
+    log_info("Deleted named color: %s (%u/%u)",
+                 log_string(normalized), (unsigned int)m_entry_count,
+                 (unsigned int)CC_MAX_COLORS);
     return CC_SUCCESS;
 }
 
@@ -258,6 +264,7 @@ static cc_result_t load_collection(cc_entry_t *entries, uint8_t *count) {
 static cc_result_t save_collection(cc_entry_t const *entries, uint8_t count) {
     uint8_t data[CC_COLLECTION_MAX_SIZE];
     uint16_t offset = 1;
+    flash_storage_result_t result;
 
     // Write the entry count, then serialize each name and HSV value.
     memset(data, 0, sizeof(data));
@@ -282,9 +289,9 @@ static cc_result_t save_collection(cc_entry_t const *entries, uint8_t count) {
     }
 
     // Commit only the bytes used by the serialized collection.
-    if (flash_storage_write(CC_COLLECTION_STORAGE_KEY, data, offset) !=
-        FLASH_STORAGE_SUCCESS)
-        return CC_STORAGE_ERROR;
+    result = flash_storage_write(
+        CC_COLLECTION_STORAGE_KEY, data, offset);
+    if (result != FLASH_STORAGE_SUCCESS) return CC_STORAGE_ERROR;
 
     return CC_SUCCESS;
 }
@@ -328,5 +335,10 @@ static cc_result_t add_entry(char const *name, color_hsv_t const *color) {
     memcpy(m_entries, entries, sizeof(m_entries));
     m_entry_count++;
 
+    log_info(
+        "Added named color: %s, H=%u S=%u V=%u (%u/%u)",
+        log_string(normalized), (unsigned int)color->hue,
+        (unsigned int)color->saturation, (unsigned int)color->value,
+        (unsigned int)m_entry_count, (unsigned int)CC_MAX_COLORS);
     return CC_SUCCESS;
 }

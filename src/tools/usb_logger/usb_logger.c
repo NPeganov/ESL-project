@@ -17,3 +17,8 @@ void usb_logger_process(void) {
     LOG_BACKEND_USB_PROCESS();
     NRF_LOG_PROCESS();
 }
+
+// Copy a temporary string into the deferred log buffer.
+char const *log_string(char const *text) {
+    return NRF_LOG_PUSH((char *)text);
+}

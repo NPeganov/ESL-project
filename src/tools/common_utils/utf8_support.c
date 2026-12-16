@@ -10,8 +10,7 @@ static uint32_t decode_code_point(uint8_t const *text, size_t sequence_length);
 static size_t encode_code_point(uint32_t code_point, char *output);
 
 // Validate one UTF-8 code point and return its byte length.
-bool utf8_sequence_is_valid(uint8_t const *text, size_t remaining, size_t
-    *sequence_length) {
+bool utf8_sequence_is_valid(uint8_t const *text, size_t remaining, size_t *sequence_length) {
     uint8_t first;
 
     if (text == NULL || sequence_length == NULL || remaining == 0)
@@ -81,12 +80,10 @@ bool utf8_to_lowercase(char const *input, char *output, size_t output_size) {
         uint32_t code_point;
 
         if (!utf8_sequence_is_valid((uint8_t const *)&input[input_offset],
-                                    input_size - input_offset,
-                                        &sequence_length))
+                                    input_size - input_offset, &sequence_length))
             return false;
 
-        code_point = decode_code_point((uint8_t const
-            *)&input[input_offset], sequence_length);
+        code_point = decode_code_point((uint8_t const *)&input[input_offset], sequence_length);
 
         if (code_point >= 'A' && code_point <= 'Z')
             code_point += 'a' - 'A';
