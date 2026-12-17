@@ -34,7 +34,7 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
                 commandParser = component "Command parser" "Recognizes command names and parses typed arguments." "C"
                 colorsCollection = component "Colors collection" "Validates, normalizes, and persists named HSV colors. Included only when ESTC_USB_CLI_ENABLED=1." "C"
 
-                color = component "Color utilities" "Validates RGB/HSV values and converts between color representations." "C"
+                colorUtils = component "Color utilities" "Validates RGB/HSV values and converts between color representations." "C"
                 utf8 = component "UTF-8 support" "Validates and lowercases supported UTF-8 names and provides text-boundary helpers." "C"
 
                 main -> usbLogger "Initializes and services"
@@ -57,12 +57,12 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
                 ledsControl -> yellowControl "Updates the mode indicator"
                 hsvControl -> ledsPwm "Applies calculated HSV values"
                 yellowControl -> ledsPwm "Applies yellow brightness"
-                ledsPwm -> color "Converts and validates color values"
+                ledsPwm -> colorUtils "Converts and validates color values"
                 ledsPwm -> pwm "Updates physical PWM channels"
 
                 pickerState -> flashStorage "Reads and writes current HSV"
                 colorsCollection -> flashStorage "Reads and writes collection key"
-                colorsCollection -> color "Validates and converts saved colors"
+                colorsCollection -> colorUtils "Validates and converts saved colors"
                 colorsCollection -> utf8 "Validates and normalizes color names"
 
                 cli -> commandParser "Parses each completed command line"
@@ -104,13 +104,13 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
 
         component firmwareImage "ControlPath" {
             include main hsvPicker button buttonHw timerService clockService
-            include ledsControl hsvControl yellowControl ledsPwm pwm color
+            include ledsControl hsvControl yellowControl ledsPwm pwm colorUtils
             autoLayout lr
         }
 
         component firmwareImage "CliAndPersistence" {
             include main cli commandParser usbTerminal usbPort usbLogger
-            include colorsCollection pickerState flashStorage color utf8
+            include colorsCollection pickerState flashStorage colorUtils utf8
             autoLayout lr
         }
 
