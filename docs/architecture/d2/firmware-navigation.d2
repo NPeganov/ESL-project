@@ -1,40 +1,19 @@
-# Навигация по архитектурным D2-диаграммам workshop-8.
-# Карточки используют прямые HTTPS-ссылки на файлы GitHub.
-# Файл намеренно не использует D2 composition, imports или vars.
+# Интерактивная архитектура прошивки workshop-8.
+# Корневая доска — полная карта модулей; подробности открываются
+# по клику на соответствующие модули.
 
-direction: right
+...@"00-firmware-module-map.d2"
 
-title: "Архитектура прошивки workshop-8" {
-  label: "АРХИТЕКТУРА ПРОШИВКИ\\nВыбери диаграмму для просмотра"
-  shape: text
+# Переходы с общей карты к подробным доскам.
+picker.hsv_picker.link: layers.picker
+picker.picker_state.link: layers.hsv
+button.btn.link: layers.sequence
+
+# Каждая подробная диаграмма импортируется как отдельная доска.
+# Не дублируем содержимое и не создаём обратные ссылки на родителя:
+# D2 Preview предоставляет собственную навигацию по доскам.
+layers: {
+  hsv: @"01-hsv-module-map.d2"
+  picker: @"02-hsv-picker-internals.d2"
+  sequence: @"03-button-adjustment-and-save.d2"
 }
-
-hint: "Нажми на карточку, чтобы открыть соответствующий D2-файл на GitHub" {
-  shape: text
-}
-
-card_1: "Полная карта прошивки\\nВсе модули, API и зависимости\\n00-firmware-module-map.d2" {
-  link: "https://github.com/NPeganov/ESL-project/blob/documentation/docs/architecture/d2/00-firmware-module-map.d2"
-  style.fill: "#EAF2F8"
-}
-
-card_2: "Подсистема HSV Picker\\nКнопка, LED, состояние и Flash\\n01-hsv-module-map.d2" {
-  link: "https://github.com/NPeganov/ESL-project/blob/documentation/docs/architecture/d2/01-hsv-module-map.d2"
-  style.fill: "#EAF7EF"
-}
-
-card_3: "Внутреннее устройство HSV Picker\\nФункции, режимы и обработчики\\n02-hsv-picker-internals.d2" {
-  link: "https://github.com/NPeganov/ESL-project/blob/documentation/docs/architecture/d2/02-hsv-picker-internals.d2"
-  style.fill: "#F1ECFA"
-}
-
-card_4: "Сценарий изменения цвета\\nОт GPIO-события до сохранения\\n03-button-adjustment-and-save.d2" {
-  link: "https://github.com/NPeganov/ESL-project/blob/documentation/docs/architecture/d2/03-button-adjustment-and-save.d2"
-  style.fill: "#FFF4E5"
-}
-
-title -> hint
-hint -> card_1
-hint -> card_2
-hint -> card_3
-hint -> card_4
