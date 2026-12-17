@@ -1,18 +1,46 @@
-# Интерактивная архитектура прошивки workshop-8.
-# Корневая доска — полная карта модулей; подробности открываются
-# по клику на соответствующие модули.
+# Интерактивная навигация по архитектуре прошивки workshop-8.
+# Каждая диаграмма подключена как отдельная D2 board.
+# Не разворачиваем большие файлы в корневой граф через spread import.
 
-...@"00-firmware-module-map.d2"
+direction: right
 
-# Переходы с общей карты к подробным доскам.
-picker.hsv_picker.link: layers.picker
-picker.picker_state.link: layers.hsv
-button.btn.link: layers.sequence
+title: "Архитектура прошивки workshop-8" {
+  label: "АРХИТЕКТУРА ПРОШИВКИ\\nВыбери уровень детализации"
+  shape: text
+}
 
-# Каждая подробная диаграмма импортируется как отдельная доска.
-# Не дублируем содержимое и не создаём обратные ссылки на родителя:
-# D2 Preview предоставляет собственную навигацию по доскам.
+hint: "Нажми на карточку, чтобы перейти к соответствующей диаграмме" {
+  shape: text
+}
+
+firmware: "Полная карта прошивки\\nВсе модули, API и зависимости" {
+  link: layers.firmware
+  style.fill: "#EAF2F8"
+}
+
+hsv: "Подсистема HSV Picker\\nКнопка, LED, состояние и Flash" {
+  link: layers.hsv
+  style.fill: "#EAF7EF"
+}
+
+picker: "Внутреннее устройство HSV Picker\\nФункции, режимы и обработчики" {
+  link: layers.picker
+  style.fill: "#F1ECFA"
+}
+
+sequence: "Изменение цвета и сохранение\\nПоследовательность вызовов" {
+  link: layers.sequence
+  style.fill: "#FFF4E5"
+}
+
+title -> hint
+hint -> firmware
+hint -> hsv
+hint -> picker
+hint -> sequence
+
 layers: {
+  firmware: @"00-firmware-module-map.d2"
   hsv: @"01-hsv-module-map.d2"
   picker: @"02-hsv-picker-internals.d2"
   sequence: @"03-button-adjustment-and-save.d2"
