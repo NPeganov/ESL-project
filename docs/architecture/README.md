@@ -41,7 +41,8 @@ function-level dependencies, public interfaces, and selected execution flows.
 The full firmware map covers the application, USB CLI and terminal, HSV Picker,\ncolor collection, button input, LED control, shared utilities, and flash storage.\nAdditional diagrams explain selected internal logic and execution flows.
 
 - [D2 diagram index and VS Code setup](d2/README.md)
-- [Module map with API calls](d2/01-hsv-module-map.d2)
+- [Full firmware module map with API calls](d2/00-firmware-module-map.d2)
+- [HSV subsystem module map](d2/01-hsv-module-map.d2)
 - [HSV Picker internal structure](d2/02-hsv-picker-internals.d2)
 - [Button adjustment and persistence sequence](d2/03-button-adjustment-and-save.d2)
 
