@@ -32,12 +32,12 @@ led_control: "Управление светодиодами" {
 platform: "Аппаратный уровень" {
   timer_service: "timer_service\nИнициализация app_timer\n\ntimer_service_init()"
   clock_service: "clock_service\nЗапуск LFCLK\n\nclock_service_init()"
-  leds_pwm: "leds_pwm\nПреобразование цвета в PWM\n\nAPI:\nleds_pwm_init()\nleds_pwm_set_rgb() / leds_pwm_set_hsv()\nleds_pwm_get_hsv()\nleds_pwm_set_yellow_brightness()"
+  leds_pwm: "leds_pwm\nПреобразование цвета в PWM\n\nAPI:\nleds_pwm_init()\nleds_pwm_set_rgb() / leds_pwm_set_hsv()\nleds_pwm_get_rgb() / leds_pwm_get_hsv()\nleds_pwm_set_yellow_brightness() / leds_pwm_get_yellow_brightness()"
   pwm: "pwm\nДрайвер nRF PWM\n\nAPI:\npwm_init()\npwm_set()"
 }
 
 shared: "Общие утилиты" {
-  color_utils: "color\nПроверка и преобразование RGB / HSV\n\nAPI:\ncolor_validate_rgb()\ncolor_validate_hsv()\ncolor_hsv_to_rgb()\ncolor_rgb_to_hsv()"
+  color_utils: "color\nПроверка и преобразование RGB / HSV\n\nAPI:\ncolor_validate_rgb()\ncolor_validate_hsv()\ncolor_get_range()\ncolor_percent_to_value()\ncolor_hsv_encode() / color_hsv_decode()\ncolor_hsv_to_rgb() / color_rgb_to_hsv()"
 }
 
 storage: "Хранение" {
