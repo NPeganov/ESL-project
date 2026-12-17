@@ -1,0 +1,112 @@
+# Внутреннее устройство hsv_picker.c и его прямые зависимости.
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+  }
+}
+
+direction: right
+
+public_api: "Публичный API hsv_picker.h" {
+  init: "hsv_picker_init()\nИнициализация и восстановление цвета"
+  start: "hsv_picker_start()\nЗапуск обработки кнопки"
+  set_rgb: "hsv_picker_set_rgb()\nУстановка RGB"
+  set_hsv: "hsv_picker_set_hsv()\nУстановка HSV"
+  get_hsv: "hsv_picker_get_hsv()\nЧтение текущего HSV"
+  process: "hsv_picker_process()\nОбработка отложенного сохранения"
+}
+
+event_logic: "Обработка событий и режимов — hsv_picker.c" {
+  event_handler: "button_event_handler()\nМаршрутизация событий"
+  hold: "button_hold()\nНачать изменение параметра"
+  release: "button_release()\nОстановить изменение и сохранить"
+  advance: "advance_mode()\nПереключить режим"
+  yellow: "set_yellow_pattern()\nОбновить жёлтый индикатор"
+  save: "schedule_current_color_save()\nПоставить сохранение в очередь"
+  log: "log_parameter_change()\nЗаписать значение параметра"
+  initial_hue: "get_initial_hue()\nРассчитать начальный Hue"
+}
+
+modes: "Режим выбора параметра" {
+  no_input: "MODE_NO_INPUT\nИзменение не выбрано"
+  hue: "MODE_HUE\nHue"
+  saturation: "MODE_SATURATION\nSaturation"
+  brightness: "MODE_BRIGHTNESS\nValue / яркость"
+}
+
+button_module: "Модуль btn" {
+  btn_init: "btn_init(button_event_handler)"
+  events: "BTN_EVENT_PRESS\nBTN_EVENT_RELEASE\nBTN_EVENT_DOUBLE_PRESS\nBTN_EVENT_HOLD"
+}
+
+led_api: "Фасад leds_control" {
+  lc_init: "lc_init()"
+  lc_set: "lc_set_rgb() / lc_set_hsv()"
+  lc_get: "lc_get_hsv()"
+  lc_start: "lc_start_hsv_change(parameter)"
+  lc_stop: "lc_stop_hsv_change()"
+  lc_yellow: "lc_set_yellow_pattern(pattern)"
+}
+
+state_module: "HSV Picker state" {
+  load: "picker_state_load(&hsv)"
+  queue: "picker_state_schedule_save(&hsv)"
+  process: "picker_state_process()"
+}
+
+timer: "Timer service" {
+  timer_init: "timer_service_init()"
+}
+
+# Инициализация.
+public_api.init -> timer.timer_init: "timer_service_init()"
+public_api.init -> led_api.lc_init: "lc_init()"
+public_api.init -> state_module.load: "picker_state_load(&hsv)"
+state_module.load -> public_api.init: "PICKER_STATE_NOT_FOUND: начальный цвет"
+public_api.init -> event_logic.initial_hue: "get_initial_hue()"
+event_logic.initial_hue -> public_api.init: "Hue из DEVICE_ID"
+public_api.init -> state_module.queue: "picker_state_schedule_save(&hsv)"
+public_api.init -> led_api.lc_set: "lc_set_hsv(h, s, v)"
+
+# Запуск и обработка событий кнопки.
+public_api.start -> button_module.btn_init: "btn_init(button_event_handler)"
+button_module.events -> event_logic.event_handler: "callback(event)"
+event_logic.event_handler -> event_logic.hold: "BTN_EVENT_HOLD"
+event_logic.event_handler -> event_logic.release: "BTN_EVENT_RELEASE"
+event_logic.event_handler -> event_logic.advance: "BTN_EVENT_DOUBLE_PRESS"
+
+# Изменение выбранного параметра.
+event_logic.hold -> led_api.lc_start: "lc_start_hsv_change(parameter)"
+event_logic.hold -> event_logic.log: "log_parameter_change(\"started\")"
+event_logic.release -> led_api.lc_stop: "lc_stop_hsv_change()"
+event_logic.release -> event_logic.log: "log_parameter_change(\"finished\")"
+event_logic.release -> event_logic.save: "schedule_current_color_save()"
+
+# Переключение режимов и жёлтая индикация.
+event_logic.advance -> modes.no_input: "MODE_BRIGHTNESS → MODE_NO_INPUT"
+event_logic.advance -> modes.hue: "MODE_NO_INPUT → MODE_HUE"
+event_logic.advance -> modes.saturation: "MODE_HUE → MODE_SATURATION"
+event_logic.advance -> modes.brightness: "MODE_SATURATION → MODE_BRIGHTNESS"
+event_logic.advance -> event_logic.yellow: "set_yellow_pattern(pattern)"
+event_logic.yellow -> led_api.lc_yellow: "lc_set_yellow_pattern(pattern)"
+
+# Установка цвета через API и отложенное сохранение.
+public_api.set_rgb -> led_api.lc_set: "lc_set_rgb(r, g, b)"
+public_api.set_rgb -> event_logic.save: "при COLOR_PARAMETERS_OK"
+public_api.set_hsv -> led_api.lc_set: "lc_set_hsv(h, s, v)"
+public_api.set_hsv -> event_logic.save: "при COLOR_PARAMETERS_OK"
+event_logic.save -> public_api.get_hsv: "hsv_picker_get_hsv(&hsv)"
+public_api.get_hsv -> led_api.lc_get: "lc_get_hsv(&h, &s, &v)"
+event_logic.save -> state_module.queue: "picker_state_schedule_save(&hsv)"
+
+# Главный цикл выполняет запись вне callback-контекста.
+public_api.process -> state_module.process: "picker_state_process()"
+
+public_api.style.fill: "#EAF2F8"
+event_logic.style.fill: "#EAF7EF"
+modes.style.fill: "#FFF4E5"
+button_module.style.fill: "#FCEEEF"
+led_api.style.fill: "#F1ECFA"
+state_module.style.fill: "#F7F1E5"
+timer.style.fill: "#F2F2F2"
