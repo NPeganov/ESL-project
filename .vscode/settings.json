@@ -1,0 +1,6 @@
+{
+    "[d2]": {
+        "editor.defaultFormatter": "d2lang.d2lang",
+        "editor.formatOnSave": true
+    }
+}
