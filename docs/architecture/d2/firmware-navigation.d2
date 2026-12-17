@@ -51,29 +51,3 @@ layers: {
   sequence: @03-button-adjustment-and-save
 }
 
-# Навигация назад к корневому меню.
-layers.firmware.navigation: "← К оглавлению" {
-  link: _
-  shape: text
-}
-layers.hsv.navigation: "← К оглавлению" {
-  link: _
-  shape: text
-}
-layers.picker.navigation: "← К оглавлению" {
-  link: _
-  shape: text
-}
-layers.sequence.navigation: "← К оглавлению" {
-  link: _
-  shape: text
-}
-
-# Переходы между уровнями детализации.
-layers.firmware.picker.hsv_picker.link: layers.hsv
-layers.firmware.picker.picker_state.link: layers.hsv
-layers.firmware.picker.colors.link: layers.hsv
-layers.hsv.picker.hsv_picker.link: layers.picker
-layers.hsv.picker.picker_state.link: layers.picker
-layers.picker.event_logic.release.link: layers.sequence
-layers.picker.event_logic.hold.link: layers.sequence
