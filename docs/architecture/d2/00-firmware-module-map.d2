@@ -103,8 +103,8 @@ picker.picker_state -> storage.flash_storage: "flash_storage_read()\nflash_stora
 picker.picker_state -> shared.color: "color_hsv_encode()\ncolor_hsv_decode() / color_validate_hsv()"
 
 # Кнопка, HSV-алгоритм и управление LED.
-picker.hsv_picker -> button.btn: "btn_init(button_event_handler)"
-button.btn -> picker.hsv_picker: "event_handler(event)\ncallback зарегистрирован через btn_init()"
+picker.hsv_picker -> hardware.timer_service: "timer_service_init()"\npicker.hsv_picker -> button.btn: "btn_init(button_event_handler)"
+button.btn -> picker.hsv_picker: "button_event_handler(event)\ncallback зарегистрирован через btn_init()"
 button.btn -> button.btn_hw: "btn_hw_init() / btn_hw_start()"
 button.btn_hw -> button.btn: "m_callback(pressed)"
 picker.hsv_picker -> led_control.leds_control: "lc_init()\nlc_set_rgb() / lc_set_hsv()\nlc_get_hsv()\nlc_start_hsv_change() / lc_stop_hsv_change()\nlc_set_yellow_pattern()"
@@ -130,14 +130,14 @@ terminal.editor -> shared.utf8: "utf8_get_previous_char_size()\nutf8_get_next_ch
 # Сервисы времени и кнопка.
 hardware.timer_service -> hardware.clock_service: "clock_service_init()"
 button.btn -> sdk.app_timer: "app_timer_create()\napp_timer_start() / app_timer_stop()"
-button.btn_hw -> sdk.gpiote: "nrfx_gpiote_init()\ninput pin event configuration"
+button.btn_hw -> sdk.gpiote: "nrfx_gpiote_init()\nnrfx_gpiote_in_init()\nnrfx_gpiote_in_event_enable()"
 button.btn_hw -> sdk.app_timer: "app_timer_create()\napp_timer_start() / app_timer_stop()"
 led_control.leds_control -> sdk.app_timer: "app_timer_create() / app_timer_start()"
 led_control.hsv_control -> sdk.app_timer: "app_timer_cnt_get()\napp_timer_cnt_diff_compute()"
 led_control.yellow_control -> sdk.app_timer: "app_timer_cnt_get()"
 
 # USB logger использует Nordic logging backend; USB port использует CDC ACM.
-usb.usb_logger -> sdk.nrf_log: "NRF_LOG_INIT()\nNRF_LOG_PROCESS() / NRF_LOG_FLUSH()"
+usb.usb_logger -> sdk.nrf_log: "NRF_LOG_INIT()\nNRF_LOG_DEFAULT_BACKENDS_INIT()\nLOG_BACKEND_USB_PROCESS() / NRF_LOG_PROCESS()"
 usb.usb_port -> sdk.app_usbd: "app_usbd_init() / app_usbd_class_append()\napp_usbd_event_queue_process()"
 usb.usb_port -> hardware.clock_service: "clock_service_init()\nтолько standalone-режим"
 usb.usb_logger -> sdk.app_usbd: "USB logger backend управляет CDC ACM"
