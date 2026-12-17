@@ -44,10 +44,12 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
                 main -> cli "Initializes and services when CLI is enabled"
 
                 hsvPicker -> button "Registers the button event handler"
+                button -> hsvPicker "Dispatches classified button events"
                 hsvPicker -> pickerState "Loads and schedules current HSV"
                 hsvPicker -> ledsControl "Sets the current color and starts/stops adjustments"
                 hsvPicker -> timerService "Initializes timer support"
                 button -> buttonHw "Uses confirmed hardware button state"
+                buttonHw -> button "Reports debounced button transitions"
                 button -> timerService "Uses app_timer for hold and double-press timing"
                 buttonHw -> timerService "Uses app_timer for debounce timing"
                 timerService -> clockService "Uses the low-frequency clock"
@@ -166,7 +168,7 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
             }
             element "Container" {
                 background #438DD5
-                color #FFFFFF
+                color #1D1D1D
             }
             element "Component" {
                 background #85BBF0
@@ -174,7 +176,7 @@ workspace "ESL-project" "C4 model of the nRF52840 HSV Picker firmware" {
             }
             element "External" {
                 background #999999
-                color #FFFFFF
+                color #1D1D1D
             }
         }
     }
