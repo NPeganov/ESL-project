@@ -38,7 +38,9 @@ internal modules are documented in the matching Markdown files under `src/`.
 
 The D2 diagrams provide a lower-level view than C4: module boundaries,
 function-level dependencies, public interfaces, and selected execution flows.
-The full firmware map covers the application, USB CLI and terminal, HSV Picker,\ncolor collection, button input, LED control, shared utilities, and flash storage.\nAdditional diagrams explain selected internal logic and execution flows.
+The full firmware map covers the application, USB CLI and terminal, HSV Picker,
+color collection, button input, LED control, shared utilities, and flash storage.
+Additional diagrams explain selected internal logic and execution flows.
 
 - [D2 diagram index and VS Code setup](d2/README.md)
 - [Full firmware module map with API calls](d2/00-firmware-module-map.d2)
