@@ -1,0 +1,89 @@
+# Карта модулей выбранного участка прошивки.
+# Подписи русские; идентификаторы и API совпадают с исходным кодом.
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+  }
+}
+
+direction: right
+
+application: "Приложение" {
+  main: "main.c\nГлавный цикл"
+}
+
+input: "Обработка кнопки" {
+  btn: "btn\nКлассификация событий\n\nAPI:\nbtn_init()"
+  btn_hw: "btn_hw\nGPIO и debounce\n\nAPI:\nbtn_hw_init()\nbtn_hw_start()"
+}
+
+picker: "Управление цветом" {
+  hsv_picker: "HSV Picker\nРежимы и политика\n\nПубличный API:\nhsv_picker_init()\nhsv_picker_start()\nhsv_picker_set_rgb()\nhsv_picker_set_hsv()\nhsv_picker_get_hsv()\nhsv_picker_process()"
+  picker_state: "HSV Picker state\nТекущее сохранённое значение\n\nИнтерфейс:\npicker_state_load()\npicker_state_schedule_save()\npicker_state_process()"
+}
+
+led_control: "Управление светодиодами" {
+  leds_control: "leds_control\nФасад управления\n\nИнтерфейс:\nlc_init()\nlc_set_rgb() / lc_set_hsv()\nlc_get_hsv()\nlc_start_hsv_change()\nlc_stop_hsv_change()\nlc_set_yellow_pattern()"
+  hsv_control: "leds_control_hsv\nАлгоритм изменения HSV\n\nВнутренний интерфейс:\nhsv_init()\nhsv_start()\nhsv_stop()\nhsv_process()"
+  yellow_control: "leds_control_yellow\nИндикация режима\n\nВнутренний интерфейс:\nyellow_init()\nyellow_set_pattern()\nyellow_process()"
+}
+
+platform: "Аппаратный уровень" {
+  timer_service: "timer_service\nИнициализация app_timer\n\ntimer_service_init()"
+  clock_service: "clock_service\nЗапуск LFCLK\n\nclock_service_init()"
+  leds_pwm: "leds_pwm\nПреобразование цвета в PWM\n\nAPI:\nleds_pwm_init()\nleds_pwm_set_rgb() / leds_pwm_set_hsv()\nleds_pwm_get_hsv()\nleds_pwm_set_yellow_brightness()"
+  pwm: "pwm\nДрайвер nRF PWM\n\nAPI:\npwm_init()\npwm_set()"
+}
+
+shared: "Общие утилиты" {
+  color_utils: "color\nПроверка и преобразование RGB / HSV\n\nAPI:\ncolor_validate_rgb()\ncolor_validate_hsv()\ncolor_hsv_to_rgb()\ncolor_rgb_to_hsv()"
+}
+
+storage: "Хранение" {
+  flash_storage: "Flash Storage\nДвухстраничное key/value-хранилище\n\nAPI:\nflash_storage_init()\nflash_storage_read()\nflash_storage_write()"
+}
+
+sdk: "Nordic SDK" {
+  app_timer: "app_timer\nТаймеры и периодический callback"
+}
+
+# Вызовы публичных API и callback-связи.
+application.main -> picker.hsv_picker: "hsv_picker_init()\nhsv_picker_start()\nhsv_picker_process()"
+application.main -> storage.flash_storage: "flash_storage_init()"
+
+picker.hsv_picker -> input.btn: "btn_init(button_event_handler)"
+input.btn -> picker.hsv_picker: "m_event_handler(event)\ncallback зарегистрирован через btn_init()"
+input.btn -> input.btn_hw: "btn_hw_init()\nbtn_hw_start()"
+input.btn_hw -> input.btn: "m_callback(pressed)"
+
+picker.hsv_picker -> picker.picker_state: "picker_state_load()\npicker_state_schedule_save()\npicker_state_process()"
+picker.picker_state -> storage.flash_storage: "flash_storage_read()\nflash_storage_write()"
+picker.picker_state -> shared.color_utils: "color_hsv_decode()\ncolor_hsv_encode()\ncolor_validate_hsv()"
+
+picker.hsv_picker -> led_control.leds_control: "lc_init()\nlc_set_rgb() / lc_set_hsv()\nlc_get_hsv()\nlc_start_hsv_change()\nlc_stop_hsv_change()\nlc_set_yellow_pattern()"
+picker.hsv_picker -> platform.timer_service: "timer_service_init()"
+platform.timer_service -> platform.clock_service: "clock_service_init()"
+
+led_control.leds_control -> led_control.hsv_control: "hsv_init()\nhsv_start()\nhsv_stop()\nhsv_process()"
+led_control.leds_control -> led_control.yellow_control: "yellow_init()\nyellow_set_pattern()\nyellow_process()"
+led_control.leds_control -> platform.leds_pwm: "leds_pwm_init()\nleds_pwm_set_rgb()\nleds_pwm_set_hsv()\nleds_pwm_get_hsv()\nleds_pwm_set_yellow_brightness()"
+led_control.hsv_control -> platform.leds_pwm: "leds_pwm_get_hsv()\nleds_pwm_set_hsv()"
+led_control.yellow_control -> platform.leds_pwm: "leds_pwm_set_yellow_brightness()\nleds_pwm_get_yellow_brightness()"
+
+platform.leds_pwm -> platform.pwm: "pwm_init()\npwm_set()"
+platform.leds_pwm -> shared.color_utils: "color_validate_rgb()\ncolor_validate_hsv()\ncolor_hsv_to_rgb()\ncolor_rgb_to_hsv()\ncolor_percent_to_value()"
+
+led_control.leds_control -> sdk.app_timer: "app_timer_create()\napp_timer_start()"
+input.btn -> sdk.app_timer: "app_timer_create()\napp_timer_start() / app_timer_stop()"
+input.btn_hw -> sdk.app_timer: "app_timer_create()\napp_timer_start() / app_timer_stop()"
+
+# Визуальные группы.
+application.style.fill: "#EAF2F8"
+input.style.fill: "#FFF4E5"
+picker.style.fill: "#EAF7EF"
+led_control.style.fill: "#F1ECFA"
+platform.style.fill: "#EAF2F8"
+shared.style.fill: "#F7F1E5"
+storage.style.fill: "#FCEEEF"
+sdk.style.fill: "#F2F2F2"
