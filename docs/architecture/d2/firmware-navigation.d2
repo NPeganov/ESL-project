@@ -1,5 +1,7 @@
-# Единая навигационная модель архитектуры прошивки.
-# Открой этот файл и используй Preview: переходы выполняются кликом по блокам.
+# Навигационная карта архитектуры прошивки workshop-8.
+# Каждый блок открывает соответствующую D2-диаграмму как отдельный файл.
+# Диаграммы намеренно не импортируются: это исключает рекурсивное
+# раскрытие импортов и превышение лимита variable substitution.
 
 vars: {
   d2-config: {
@@ -10,7 +12,7 @@ vars: {
 direction: right
 
 title: "Архитектура прошивки workshop-8" {
-  label: "АРХИТЕКТУРА ПРОШИВКИ\nНавигация по уровням: от общей карты до внутренних функций"
+  label: "АРХИТЕКТУРА ПРОШИВКИ\\nНавигация по отдельным диаграммам"
   shape: text
 }
 
@@ -18,23 +20,23 @@ hint: "Выбери диаграмму — нажми на соответств�
   shape: text
 }
 
-firmware_card: "Полная карта прошивки\nВсе модули, API и зависимости" {
-  link: layers.firmware
+firmware_card: "Полная карта прошивки\\nВсе модули, API и зависимости\\nФайл: 00-firmware-module-map.d2" {
+  link: "00-firmware-module-map.d2"
   style.fill: "#EAF2F8"
 }
 
-hsv_card: "Подсистема HSV Picker\nКнопка, LED, состояние и Flash" {
-  link: layers.hsv
+hsv_card: "Подсистема HSV Picker\\nКнопка, LED, состояние и Flash\\nФайл: 01-hsv-module-map.d2" {
+  link: "01-hsv-module-map.d2"
   style.fill: "#EAF7EF"
 }
 
-picker_card: "Внутреннее устройство HSV Picker\nФункции, режимы и обработчики" {
-  link: layers.picker
+picker_card: "Внутреннее устройство HSV Picker\\nФункции, режимы и обработчики\\nФайл: 02-hsv-picker-internals.d2" {
+  link: "02-hsv-picker-internals.d2"
   style.fill: "#F1ECFA"
 }
 
-sequence_card: "Сценарий изменения цвета\nОт GPIO-события до сохранения" {
-  link: layers.sequence
+sequence_card: "Сценарий изменения цвета\\nОт GPIO-события до сохранения\\nФайл: 03-button-adjustment-and-save.d2" {
+  link: "03-button-adjustment-and-save.d2"
   style.fill: "#FFF4E5"
 }
 
@@ -43,11 +45,3 @@ hint -> firmware_card
 hint -> hsv_card
 hint -> picker_card
 hint -> sequence_card
-
-layers: {
-  firmware: @"00-firmware-module-map"
-  hsv: @"01-hsv-module-map"
-  picker: @"02-hsv-picker-internals"
-  sequence: @"03-button-adjustment-and-save"
-}
-
