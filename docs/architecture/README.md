@@ -34,6 +34,21 @@ internal modules are documented in the matching Markdown files under `src/`.
 
 [Open Firmware Components SVG](03-firmware-components.svg)
 
+## Detailed module and API diagrams
+
+The D2 diagrams provide a lower-level view than C4: module boundaries,
+function-level dependencies, public interfaces, and selected execution flows.
+The first prototype covers the HSV Picker subsystem.
+
+- [D2 diagram index and VS Code setup](d2/README.md)
+- [Module map with API calls](d2/01-hsv-module-map.d2)
+- [HSV Picker internal structure](d2/02-hsv-picker-internals.d2)
+- [Button adjustment and persistence sequence](d2/03-button-adjustment-and-save.d2)
+
+The diagrams use Russian explanations and retain source-level English
+identifiers and function names. They are checked against the `workshop-8`
+implementation baseline.
+
 ## Dynamic views in the model
 
 The editable Structurizr workspace also contains three dynamic views:
