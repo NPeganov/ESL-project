@@ -1,0 +1,79 @@
+# Единая навигационная модель архитектуры прошивки.
+# Открой этот файл и используй Preview: переходы выполняются кликом по блокам.
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+  }
+}
+
+direction: right
+
+title: "Архитектура прошивки workshop-8" {
+  label: "АРХИТЕКТУРА ПРОШИВКИ\nНавигация по уровням: от общей карты до внутренних функций"
+  shape: text
+}
+
+hint: "Выбери диаграмму — нажми на соответствующий блок" {
+  shape: text
+}
+
+firmware_card: "Полная карта прошивки\nВсе модули, API и зависимости" {
+  link: layers.firmware
+  style.fill: "#EAF2F8"
+}
+
+hsv_card: "Подсистема HSV Picker\nКнопка, LED, состояние и Flash" {
+  link: layers.hsv
+  style.fill: "#EAF7EF"
+}
+
+picker_card: "Внутреннее устройство HSV Picker\nФункции, режимы и обработчики" {
+  link: layers.picker
+  style.fill: "#F1ECFA"
+}
+
+sequence_card: "Сценарий изменения цвета\nОт GPIO-события до сохранения" {
+  link: layers.sequence
+  style.fill: "#FFF4E5"
+}
+
+title -> hint
+hint -> firmware_card
+hint -> hsv_card
+hint -> picker_card
+hint -> sequence_card
+
+layers: {
+  firmware: @00-firmware-module-map
+  hsv: @01-hsv-module-map
+  picker: @02-hsv-picker-internals
+  sequence: @03-button-adjustment-and-save
+}
+
+# Навигация назад к корневому меню.
+layers.firmware.navigation: "← К оглавлению" {
+  link: _
+  shape: text
+}
+layers.hsv.navigation: "← К оглавлению" {
+  link: _
+  shape: text
+}
+layers.picker.navigation: "← К оглавлению" {
+  link: _
+  shape: text
+}
+layers.sequence.navigation: "← К оглавлению" {
+  link: _
+  shape: text
+}
+
+# Переходы между уровнями детализации.
+layers.firmware.picker.hsv_picker.link: layers.hsv
+layers.firmware.picker.picker_state.link: layers.hsv
+layers.firmware.picker.colors.link: layers.hsv
+layers.hsv.picker.hsv_picker.link: layers.picker
+layers.hsv.picker.picker_state.link: layers.picker
+layers.picker.event_logic.release.link: layers.sequence
+layers.picker.event_logic.hold.link: layers.sequence
