@@ -45,8 +45,16 @@ hint -> picker
 hint -> sequence
 
 layers: {
-  firmware: @"00-firmware-module-map.d2"
-  hsv: @"01-hsv-module-map.d2"
-  picker: @"02-hsv-picker-internals.d2"
-  sequence: @"03-button-adjustment-and-save.d2"
+  firmware: {
+    ...@"00-firmware-module-map.d2"
+  }
+  hsv: {
+    ...@"01-hsv-module-map.d2"
+  }
+  picker: {
+    ...@"02-hsv-picker-internals.d2"
+  }
+  sequence: {
+    ...@"03-button-adjustment-and-save.d2"
+  }
 }
