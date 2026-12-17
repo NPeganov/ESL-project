@@ -1,0 +1,69 @@
+# Сценарий: удержание кнопки в режиме HUE, изменение цвета и сохранение.
+# Предусловие: режим MODE_HUE уже выбран двойным нажатием.
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+  }
+}
+
+shape: sequence_diagram
+
+gpio: "Кнопка GPIO"
+btn_hw: "btn_hw"
+btn: "btn"
+picker: "HSV Picker"
+leds: "leds_control"
+hsv: "leds_control_hsv"
+leds_pwm: "leds_pwm"
+pwm: "pwm"
+app_timer: "app_timer"
+main: "Главный цикл main.c"
+state: "HSV Picker state"
+flash: "Flash Storage"
+
+"Нажатие и подтверждение удержания": {
+  gpio -> btn_hw: "gpiote_pin_change_callback()"
+  btn_hw -> app_timer: "app_timer_start(m_debounce_timer)"
+  app_timer -> btn_hw: "rtc1_debounce_callback()"
+  btn_hw -> btn: "m_callback(pressed)"
+  btn -> btn: "button_state_changed() → process_button_state()"
+  btn -> app_timer: "app_timer_start(m_hold_timer)"
+  btn -> picker: "m_event_handler(BTN_EVENT_PRESS)"
+  app_timer -> btn: "hold_timer_handler() после порога HOLD"
+  btn -> picker: "m_event_handler(BTN_EVENT_HOLD)"
+  picker -> picker: "button_event_handler() → button_hold()"
+  picker -> leds: "lc_start_hsv_change(LC_HUE)"
+  leds -> hsv: "hsv_start(LC_HUE)"
+  hsv -> app_timer: "app_timer_cnt_get()"
+  hsv -> leds_pwm: "leds_pwm_get_hsv()"
+}
+
+"Периодическое изменение Hue": {
+  app_timer -> leds: "timer_handler() каждые 10 мс"
+  leds -> hsv: "hsv_process(now)"
+  hsv -> app_timer: "app_timer_cnt_diff_compute(now, last_tick)"
+  hsv -> leds_pwm: "leds_pwm_get_hsv()"
+  hsv -> leds_pwm: "leds_pwm_set_hsv(next_hue, saturation, value)"
+  leds_pwm -> leds_pwm: "color_hsv_to_rgb() и rgb_apply()"
+  leds_pwm -> pwm: "pwm_set(channel, duty)"
+  pwm -> pwm: "pwm_playback_event_handler() обновляет PWM sequence"
+}
+
+"Отпускание и сохранение текущего цвета": {
+  gpio -> btn_hw: "gpiote_pin_change_callback()"
+  btn_hw -> app_timer: "перезапуск debounce timer"
+  app_timer -> btn_hw: "rtc1_debounce_callback()"
+  btn_hw -> btn: "m_callback(pressed = false)"
+  btn -> picker: "m_event_handler(BTN_EVENT_RELEASE)"
+  picker -> picker: "button_event_handler() → button_release()"
+  picker -> leds: "lc_stop_hsv_change()"
+  leds -> hsv: "hsv_stop()"
+  hsv -> hsv: "hsv_process(now), затем CHANGE_PAUSED"
+  picker -> picker: "schedule_current_color_save()"
+  picker -> leds: "lc_get_hsv(&h, &s, &v)"
+  picker -> state: "picker_state_schedule_save(&hsv)"
+  main -> picker: "hsv_picker_process() в основном цикле"
+  picker -> state: "picker_state_process()"
+  state -> flash: "flash_storage_write(key, data, size)"
+}
