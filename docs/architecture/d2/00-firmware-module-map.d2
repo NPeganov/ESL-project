@@ -90,12 +90,12 @@ cli.cli_core -> terminal.usb_terminal: "usb_terminal_init()\nusb_terminal_proces
 terminal.usb_terminal -> cli.cli_core: "receive_terminal_line(result, line)\ncallback при завершении строки"
 cli.cli_core -> cli.parser: "command_parser_parse()"
 cli.cli_core -> picker.hsv_picker: "hsv_picker_get_hsv()\nhsv_picker_set_rgb() / hsv_picker_set_hsv()"
-cli.cli_core -> picker.colors: "cc_add_rgb_color() / cc_add_hsv_color()\ncc_delete_color() / cc_find_color()\ncc_get_color_count() / cc_get_color_at()"
+cli.cli_core -> picker.colors: "cc_add_rgb_color() / cc_add_hsv_color()\ncc_delete_color() / cc_find_color()\ncc_get_color_count() / cc_get_color_at()"\ncli.cli_core -> usb.usb_logger: "log_info()"
 cli.cli_core -> shared.color: "color_get_range()\ncolor_hsv_to_rgb()"
 
 # Коллекция цветов и сохранение текущего HSV используют общее хранилище.
 picker.colors -> storage.flash_storage: "flash_storage_read()\nflash_storage_write()"
-picker.colors -> shared.color: "color_validate_rgb() / color_validate_hsv()\ncolor_rgb_to_hsv()"
+picker.colors -> shared.color: "color_validate_rgb() / color_validate_hsv()\ncolor_rgb_to_hsv()\ncolor_hsv_encode() / color_hsv_decode()"
 picker.colors -> shared.utf8: "utf8_to_lowercase()"
 picker.colors -> usb.usb_logger: "log_info()"
 picker.hsv_picker -> picker.picker_state: "picker_state_load()\npicker_state_schedule_save()\npicker_state_process()"
@@ -125,10 +125,10 @@ terminal.usb_terminal -> terminal.editor: "editor_init() / editor_reset()\nedito
 terminal.usb_terminal -> terminal.history: "history_init() / history_add()\nhistory_previous() / history_next()"
 terminal.decoder -> terminal.usb_terminal: "process_input_event(event, data, size)\ncallback декодированного события"
 terminal.eol -> terminal.usb_terminal: "process_detected_data()\nprocess_detected_eol()\ncallback данных и конца строки"
-terminal.editor -> shared.utf8: "utf8_get_previous_char_size()\nutf8_get_next_char_size()\nutf8_count_characters()"
+terminal.editor -> shared.utf8: "utf8_sequence_is_valid()\nutf8_get_previous_char_size()\nutf8_get_next_char_size()\nutf8_count_characters()"
 
 # Сервисы времени и кнопка.
-hardware.timer_service -> hardware.clock_service: "clock_service_init()"
+hardware.timer_service -> hardware.clock_service: "clock_service_init()"\nhardware.timer_service -> sdk.app_timer: "app_timer_init() / app_timer_create()"
 button.btn -> sdk.app_timer: "app_timer_create()\napp_timer_start() / app_timer_stop()"
 button.btn_hw -> sdk.gpiote: "nrfx_gpiote_init()\nnrfx_gpiote_in_init()\nnrfx_gpiote_in_event_enable()"
 button.btn_hw -> sdk.app_timer: "app_timer_create()\napp_timer_start() / app_timer_stop()"
