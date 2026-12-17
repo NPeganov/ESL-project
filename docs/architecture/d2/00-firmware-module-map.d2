@@ -1,0 +1,171 @@
+# Полная карта модулей прошивки workshop-8.
+# API каждого модуля показан внутри его блока; стрелки показывают вызовы.
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+  }
+}
+
+direction: right
+
+app: "Приложение" {
+  main: "main.c\nТочка входа и главный цикл\n\nAPI:\nmain()"
+}
+
+cli: "Командная строка USB" {
+  cli_core: "hsv_picker_cli\nОбработка команд и вывод ответов\n\nAPI:\nhsv_picker_cli_init()\nhsv_picker_cli_process()"
+  parser: "command_parser\nРазбор строки и аргументов\n\nAPI:\ncommand_parser_parse()"
+}
+
+picker: "Управление цветом" {
+  hsv_picker: "hsv_picker\nРежимы кнопки и текущий цвет\n\nAPI:\nhsv_picker_init()\nhsv_picker_start()\nhsv_picker_set_rgb()\nhsv_picker_set_hsv()\nhsv_picker_get_hsv()\nhsv_picker_process()"
+  picker_state: "hsv_picker_state\nОтложенное сохранение текущего HSV\n\nAPI:\npicker_state_load()\npicker_state_schedule_save()\npicker_state_process()"
+  colors: "colors_collection\nКоллекция именованных цветов\n\nAPI:\ncc_init()\ncc_add_rgb_color()\ncc_add_hsv_color()\ncc_delete_color()\ncc_find_color()\ncc_get_color_count()\ncc_get_color_at()"
+}
+
+led_control: "Управление светодиодами" {
+  leds_control: "leds_control\nФасад управления LED\n\nAPI:\nlc_init()\nlc_set_rgb() / lc_set_hsv()\nlc_get_hsv()\nlc_start_hsv_change()\nlc_stop_hsv_change()\nlc_set_yellow_pattern()"
+  hsv_control: "leds_control_hsv\nИзменение HSV во времени\n\nВнутренний API:\nhsv_init() / hsv_start()\nhsv_stop() / hsv_process()"
+  yellow_control: "leds_control_yellow\nЖёлтая индикация режимов\n\nВнутренний API:\nyellow_init()\nyellow_set_pattern()\nyellow_process()"
+}
+
+button: "Кнопка" {
+  btn: "btn\nКлассификация событий кнопки\n\nAPI:\nbtn_init()"
+  btn_hw: "btn_hw\nGPIO и подавление дребезга\n\nAPI:\nbtn_hw_init()\nbtn_hw_start()"
+}
+
+terminal: "USB Terminal" {
+  usb_terminal: "usb_terminal\nПриём строк, редактирование и вывод\n\nAPI:\nusb_terminal_init()\nusb_terminal_process()\nusb_terminal_write()"
+  eol: "eol_detector\nВыделение строк по CR/LF\n\nВнутренний API:\neol_detector_init()\neol_detector_process()"
+  decoder: "control_decoder\nДекодирование клавиш и escape-последовательностей\n\nВнутренний API:\ncontrol_decoder_init()\ncontrol_decoder_parse()"
+  editor: "line_editor\nРедактирование строки и курсор UTF-8\n\nВнутренний API:\neditor_init() / editor_reset()\neditor_insert_byte()\neditor_handle_backspace()\neditor_handle_delete()\neditor_move_left() / editor_move_right()\neditor_move_home() / editor_move_end()\neditor_refresh_line()"
+  history: "command_history\nИстория введённых команд\n\nВнутренний API:\nhistory_init() / history_add()\nhistory_previous() / history_next()\nhistory_reset_navigation()"
+}
+
+usb: "USB и логирование" {
+  usb_logger: "usb_logger\nИнициализация и обработка NRF logger\n\nAPI:\nusb_logger_init()\nusb_logger_process()\nlog_string()\nlog_info() / log_warn() / log_error()"
+  usb_port: "usb_port\nCDC ACM транспорт и TX queue\n\nAPI:\nusb_port_init()\nusb_port_process()\nusb_port_write()"
+}
+
+hardware: "Аппаратные сервисы" {
+  timer_service: "timer_service\nИнициализация app_timer\n\nAPI:\ntimer_service_init()"
+  clock_service: "clock_service\nЗапуск LFCLK\n\nAPI:\nclock_service_init()"
+  leds_pwm: "leds_pwm\nRGB/HSV и яркость жёлтого LED\n\nAPI:\nleds_pwm_init()\nleds_pwm_set_rgb() / leds_pwm_set_hsv()\nleds_pwm_get_rgb() / leds_pwm_get_hsv()\nleds_pwm_set_yellow_brightness()\nleds_pwm_get_yellow_brightness()"
+  pwm: "pwm\nДрайвер аппаратного PWM\n\nAPI:\npwm_init()\npwm_set()"
+}
+
+storage: "Flash Storage" {
+  flash_storage: "flash_storage\nПубличное key/value-хранилище\n\nAPI:\nflash_storage_init()\nflash_storage_read()\nflash_storage_write()"
+  page_loader: "page_loader\nВосстановление RAM-индекса страницы\n\nВнутренний API:\nload_page()"
+  page_rotation: "page_rotation\nПереключение и уплотнение страниц\n\nВнутренний API:\npage_compacted_size()\npage_rotate()"
+  layout: "storage_layout\nФормат страниц и записей\n\nВнутренний API:\nlayout_record_size()\nlayout_page_header_is_valid()\nlayout_page_is_erased()\nlayout_write_record()"
+  state: "storage_state\nRAM-индекс и состояние хранилища\n\nВнутренний API:\nstate_find_entry()"
+  access: "flash_access\nНизкоуровневый доступ к flash\n\nВнутренний API:\nflash_read_word()\nflash_write_word()\nflash_erase_page()"
+}
+
+shared: "Общие утилиты" {
+  color: "color\nПроверка и преобразование RGB/HSV\n\nAPI:\ncolor_validate_rgb() / color_validate_hsv()\ncolor_get_range() / color_percent_to_value()\ncolor_hsv_encode() / color_hsv_decode()\ncolor_hsv_to_rgb() / color_rgb_to_hsv()"
+  utf8: "utf8_support\nПроверка, регистр и границы UTF-8\n\nAPI:\nutf8_sequence_is_valid()\nutf8_to_lowercase()\nutf8_get_previous_char_size()\nutf8_get_next_char_size()\nutf8_count_characters()"
+}
+
+sdk: "Nordic SDK" {
+  app_timer: "app_timer\nТаймеры и callback-и"
+  app_usbd: "app_usbd / CDC ACM\nUSB device stack"
+  nrf_log: "NRF_LOG\nЛогирование и USB backend"
+  gpiote: "GPIOTE\nGPIO event callbacks"
+  nrfx_pwm: "nrfx PWM\nАппаратный PWM driver"
+}
+
+# Инициализация и главный цикл.
+app.main -> usb.usb_logger: "usb_logger_init()"
+app.main -> storage.flash_storage: "flash_storage_init()"
+app.main -> picker.colors: "cc_init()"
+app.main -> picker.hsv_picker: "hsv_picker_init()\nhsv_picker_start()\nhsv_picker_process()"
+app.main -> cli.cli_core: "hsv_picker_cli_init()\nhsv_picker_cli_process()"
+app.main -> usb.usb_logger: "usb_logger_process()"
+
+# CLI: разбор команд и работа с прикладными модулями.
+cli.cli_core -> terminal.usb_terminal: "usb_terminal_init()\nusb_terminal_process()\nusb_terminal_write()"
+terminal.usb_terminal -> cli.cli_core: "receive_terminal_line(result, line)\ncallback при завершении строки"
+cli.cli_core -> cli.parser: "command_parser_parse()"
+cli.cli_core -> picker.hsv_picker: "hsv_picker_get_hsv()\nhsv_picker_set_rgb() / hsv_picker_set_hsv()"
+cli.cli_core -> picker.colors: "cc_add_rgb_color() / cc_add_hsv_color()\ncc_delete_color() / cc_find_color()\ncc_get_color_count() / cc_get_color_at()"
+cli.cli_core -> shared.color: "color_get_range()\ncolor_hsv_to_rgb()"
+
+# Коллекция цветов и сохранение текущего HSV используют общее хранилище.
+picker.colors -> storage.flash_storage: "flash_storage_read()\nflash_storage_write()"
+picker.colors -> shared.color: "color_validate_rgb() / color_validate_hsv()\ncolor_rgb_to_hsv()"
+picker.colors -> shared.utf8: "utf8_to_lowercase()"
+picker.colors -> usb.usb_logger: "log_info()"
+picker.hsv_picker -> picker.picker_state: "picker_state_load()\npicker_state_schedule_save()\npicker_state_process()"
+picker.picker_state -> storage.flash_storage: "flash_storage_read()\nflash_storage_write()"
+picker.picker_state -> shared.color: "color_hsv_encode()\ncolor_hsv_decode() / color_validate_hsv()"
+
+# Кнопка, HSV-алгоритм и управление LED.
+picker.hsv_picker -> button.btn: "btn_init(button_event_handler)"
+button.btn -> picker.hsv_picker: "event_handler(event)\ncallback зарегистрирован через btn_init()"
+button.btn -> button.btn_hw: "btn_hw_init() / btn_hw_start()"
+button.btn_hw -> button.btn: "m_callback(pressed)"
+picker.hsv_picker -> led_control.leds_control: "lc_init()\nlc_set_rgb() / lc_set_hsv()\nlc_get_hsv()\nlc_start_hsv_change() / lc_stop_hsv_change()\nlc_set_yellow_pattern()"
+led_control.leds_control -> led_control.hsv_control: "hsv_init() / hsv_start()\nhsv_stop() / hsv_process()"
+led_control.leds_control -> led_control.yellow_control: "yellow_init()\nyellow_set_pattern() / yellow_process()"
+led_control.leds_control -> hardware.leds_pwm: "leds_pwm_init()\nleds_pwm_set_rgb() / leds_pwm_set_hsv()\nleds_pwm_get_hsv()\nleds_pwm_set_yellow_brightness()"
+led_control.hsv_control -> hardware.leds_pwm: "leds_pwm_get_hsv() / leds_pwm_set_hsv()"
+led_control.yellow_control -> hardware.leds_pwm: "leds_pwm_get_yellow_brightness()\nleds_pwm_set_yellow_brightness()"
+hardware.leds_pwm -> hardware.pwm: "pwm_init() / pwm_set()"
+hardware.leds_pwm -> shared.color: "color_validate_rgb() / color_validate_hsv()\ncolor_hsv_to_rgb() / color_rgb_to_hsv()\ncolor_percent_to_value()"
+
+# USB Terminal: транспорт, разбор управляющих клавиш и редактор.
+terminal.usb_terminal -> usb.usb_port: "usb_port_init()\nusb_port_process() / usb_port_write()"
+usb.usb_port -> terminal.usb_terminal: "rx_handler(data, size)\ncallback при приёме USB данных"
+terminal.usb_terminal -> terminal.eol: "eol_detector_init()\neol_detector_process()"
+terminal.usb_terminal -> terminal.decoder: "control_decoder_init()\ncontrol_decoder_parse()"
+terminal.usb_terminal -> terminal.editor: "editor_init() / editor_reset()\neditor_get_line() / editor_set_line()\neditor_refresh_line()"
+terminal.usb_terminal -> terminal.history: "history_init() / history_add()\nhistory_previous() / history_next()"
+terminal.decoder -> terminal.usb_terminal: "process_input_event(event, data, size)\ncallback декодированного события"
+terminal.eol -> terminal.usb_terminal: "process_detected_data()\nprocess_detected_eol()\ncallback данных и конца строки"
+terminal.editor -> shared.utf8: "utf8_get_previous_char_size()\nutf8_get_next_char_size()\nutf8_count_characters()"
+
+# Сервисы времени и кнопка.
+hardware.timer_service -> hardware.clock_service: "clock_service_init()"
+button.btn -> sdk.app_timer: "app_timer_create()\napp_timer_start() / app_timer_stop()"
+button.btn_hw -> sdk.gpiote: "nrfx_gpiote_init()\ninput pin event configuration"
+button.btn_hw -> sdk.app_timer: "app_timer_create()\napp_timer_start() / app_timer_stop()"
+led_control.leds_control -> sdk.app_timer: "app_timer_create() / app_timer_start()"
+led_control.hsv_control -> sdk.app_timer: "app_timer_cnt_get()\napp_timer_cnt_diff_compute()"
+led_control.yellow_control -> sdk.app_timer: "app_timer_cnt_get()"
+
+# USB logger использует Nordic logging backend; USB port использует CDC ACM.
+usb.usb_logger -> sdk.nrf_log: "NRF_LOG_INIT()\nNRF_LOG_PROCESS() / NRF_LOG_FLUSH()"
+usb.usb_port -> sdk.app_usbd: "app_usbd_init() / app_usbd_class_append()\napp_usbd_event_queue_process()"
+usb.usb_port -> hardware.clock_service: "clock_service_init()\nтолько standalone-режим"
+usb.usb_logger -> sdk.app_usbd: "USB logger backend управляет CDC ACM"
+
+# Flash Storage: публичный фасад и внутренние компоненты.
+storage.flash_storage -> storage.layout: "layout_page_header_is_valid()\nlayout_record_size() / layout_write_record()"
+storage.flash_storage -> storage.state: "state_find_entry()"
+storage.flash_storage -> storage.page_loader: "load_page()"
+storage.flash_storage -> storage.page_rotation: "page_compacted_size() / page_rotate()"
+storage.page_loader -> storage.access: "flash_read_word()"
+storage.page_loader -> storage.layout: "layout_page_is_erased()\nlayout_record_size()"
+storage.page_loader -> storage.state: "state_find_entry()"
+storage.page_rotation -> storage.access: "flash_erase_page() / flash_write_word()"
+storage.page_rotation -> storage.layout: "layout_write_record()\nlayout_record_size()"
+storage.layout -> storage.access: "flash_read_word()\nflash_write_word()"
+
+# Аппаратная абстракция PWM.
+hardware.pwm -> sdk.nrfx_pwm: "nrfx_pwm_init()\nnrfx_pwm_simple_playback()"
+
+# Цветовые группы.
+app.style.fill: "#EAF2F8"
+cli.style.fill: "#FFF4E5"
+picker.style.fill: "#EAF7EF"
+led_control.style.fill: "#F1ECFA"
+button.style.fill: "#FFF4E5"
+terminal.style.fill: "#FCEEEF"
+usb.style.fill: "#EAF2F8"
+hardware.style.fill: "#EAF2F8"
+storage.style.fill: "#F7F1E5"
+shared.style.fill: "#F7F1E5"
+sdk.style.fill: "#F2F2F2"
